@@ -187,8 +187,25 @@ class MemoryStore:
         self.memories.append(new)
         self.save()
         if earlier_covering:
-            return {"operation": "replace", "reason": "Fact inserted into the timeline; earlier overlapping fact closed and future facts preserved.", "memory": new, "previous": earlier_covering}
-        return {"operation": "coexist", "reason": "Fact inserted into its correct temporal interval.", "memory": new}
+            return {
+                "operation": "replace",
+                "reason": "Fact inserted into the timeline; earlier overlapping fact closed and future facts preserved.",
+                "memory": new,
+                "previous": earlier_covering,
+            }
+
+        if not same_key:
+            return {
+                "operation": "add",
+                "reason": "First fact recorded for this entity, attribute, and context.",
+                "memory": new,
+            }
+
+        return {
+            "operation": "insert",
+            "reason": "Fact inserted into its correct temporal interval without replacing an overlapping fact.",
+            "memory": new,
+        }
 
     def _new_memory(self, entity, attribute, value, context, valid_from, source, confidence, depends_on):
         return Memory(
