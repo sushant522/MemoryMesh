@@ -80,6 +80,33 @@ class MemoryEngineTests(unittest.TestCase):
         self.assertEqual(result["operation"], "coexist")
         self.assertEqual(len(self.store.conflict_groups()), 1)
 
+        explanation = result["explanation"]
+        self.assertEqual(explanation["conflict_type"], "same_date_disagreement")
+        self.assertEqual(explanation["resolution_status"], "unresolved")
+        self.assertEqual(explanation["claim_count"], 2)
+        self.assertEqual(
+            explanation["conflict_group"],
+            result["memory"].conflict_group,
+        )
+
+        claims = explanation["claims"]
+        self.assertEqual(
+            {claim["value"] for claim in claims},
+            {"Python 3.10", "Python 3.12"},
+        )
+        self.assertEqual(
+            {claim["source"] for claim in claims},
+            {"source A", "source B"},
+        )
+        self.assertEqual(
+            {claim["confidence"] for claim in claims},
+            {0.8},
+        )
+        self.assertTrue(
+            all(claim["valid_from"] == "2026-01-01" for claim in claims)
+        )
+
+
     def test_retrieval_respects_temporal_validity(self):
         self.store.add(
             "Server A", "runtime", "Python 3.10",

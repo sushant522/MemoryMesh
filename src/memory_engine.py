@@ -144,8 +144,45 @@ class MemoryStore:
             new.status = "historical" if next_start else "active"
             new.conflict_group = group
             self.memories.append(new)
+
+            # Build a structured explanation from the claims in this conflict group.
+            # Include the newly added claim and all existing claims sharing the group.
+            group_claims = [
+                memory for memory in self.memories
+                if memory.conflict_group == group
+                and memory.status not in {"rejected", "superseded"}
+                and memory.is_valid_on(valid_from)
+            ]
+            claims = [
+                {
+                    "memory_id": memory.memory_id,
+                    "value": memory.value,
+                    "source": memory.source,
+                    "confidence": memory.confidence,
+                    "valid_from": memory.valid_from,
+                    "valid_to": memory.valid_to,
+                }
+                for memory in sorted(
+                    group_claims,
+                    key=lambda item: (item.valid_from, item.created_at, item.memory_id),
+                )
+            ]
+            explanation = {
+                "conflict_type": "same_date_disagreement",
+                "conflict_group": group,
+                "claim_count": len(claims),
+                "claims": claims,
+                "resolution_status": "unresolved",
+            }
+
             self.save()
-            return {"operation": "coexist", "reason": "Conflicting values begin on the same date; both are preserved.", "memory": new, "conflicts": same_date_conflicts}
+            return {
+                "operation": "coexist",
+                "reason": "Conflicting values begin on the same date; both are preserved.",
+                "memory": new,
+                "conflicts": same_date_conflicts,
+                "explanation": explanation,
+            }
 
         # A correction explicitly resolves the record covering the correction date.
         if correction:
