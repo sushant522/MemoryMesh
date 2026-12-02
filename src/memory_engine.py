@@ -269,6 +269,30 @@ class MemoryStore:
         if not tokens:
             return []
         context_norm = normalize(context)
+
+        # Infer context from the query only when the caller
+        # has not supplied one explicitly.
+        if not context_norm:
+            known_contexts = {
+                normalize(memory.context)
+                for memory in self.memories
+                if memory.context
+            }
+
+            query_contexts = {
+                known_context
+                for known_context in known_contexts
+                if re.search(
+                    rf"(?<!\w){re.escape(known_context)}(?!\w)",
+                    query_norm,
+                )
+            }
+
+            # Infer only when exactly one context is mentioned.
+            # Multiple context labels may indicate a comparison.
+            if len(query_contexts) == 1:
+                context_norm = next(iter(query_contexts))
+
         results = []
         for memory in self.memories:
             if memory.status in {"rejected", "superseded"}:

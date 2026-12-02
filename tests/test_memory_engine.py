@@ -6,6 +6,29 @@ from src.memory_engine import MemoryStore
 
 
 class MemoryEngineTests(unittest.TestCase):
+    def test_query_context_excludes_other_explicit_contexts(self):
+        self.store.add(
+            "Server A", "runtime", "Python 3.10",
+            "production", "2025-01-01", "prod source", 0.8
+        )
+        self.store.add(
+            "Server A", "runtime", "Python 3.12",
+            "staging", "2025-01-01", "stage source", 0.9
+        )
+        self.store.add(
+            "Server A", "owner", "Platform team",
+            "", "2025-01-01", "general source", 0.8
+        )
+
+        results = self.store.retrieve(
+            "Server A runtime production", "2025-06-01"
+        )
+        values = {memory.value for memory, _ in results}
+
+        self.assertIn("Python 3.10", values)
+        self.assertNotIn("Python 3.12", values)
+        self.assertIn("Platform team", values)
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.store = MemoryStore(Path(self.tmp.name) / "memories.json")
