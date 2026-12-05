@@ -769,30 +769,89 @@ class MemoryStore:
                 groups.setdefault(memory.conflict_group, []).append(memory)
         return groups
 
+
     def graph_dot(self) -> str:
-        lines = ["digraph MemoryMesh {", 'rankdir="LR";', 'node [shape=box, style="rounded"];']
-        entities = {}
+        """Styled Graphviz view of stored memory relationships."""
+        lines = [
+            "digraph MemoryMesh {",
+            'graph [rankdir="LR", bgcolor="#0b1220", pad="0.35", '
+            'nodesep="0.55", ranksep="0.95", splines="spline", '
+            'fontname="Arial", fontsize="14", fontcolor="#e5edff"];',
+            'node [fontname="Arial", fontsize="12", fontcolor="#edf3ff", '
+            'color="#536987", penwidth="1.5", margin="0.18,0.12"];',
+            'edge [fontname="Arial", fontsize="10", fontcolor="#a9bad3", '
+            'color="#7186a5", penwidth="1.35", arrowsize="0.75"];',
+        ]
+
+        entity_ids = {}
         for memory in self.memories:
-            entity_id = "e_" + re.sub(r"[^a-zA-Z0-9]", "_", normalize(memory.entity))
-            entities.setdefault(entity_id, memory.entity)
+            entity_key = normalize(memory.entity)
+            entity_id = entity_ids.setdefault(
+                entity_key,
+                "e_" + uuid.uuid5(uuid.NAMESPACE_URL, entity_key).hex[:12],
+            )
             mem_id = "m_" + memory.memory_id
-            label = f"{memory.attribute}: {memory.value}\\n[{memory.valid_from} to {memory.valid_to or 'current'}]"
-            lines.append(f'"{mem_id}" [label="{self._dot_escape(label)}"];')
-            lines.append(f'"{entity_id}" [shape=ellipse, label="{self._dot_escape(memory.entity)}"];')
-            lines.append(f'"{entity_id}" -> "{mem_id}" [label="has memory"];')
             source_id = "s_" + memory.memory_id
-            lines.append(f'"{source_id}" [shape=note, label="Source: {self._dot_escape(memory.source)}"];')
-            lines.append(f'"{mem_id}" -> "{source_id}" [label="provenance"];')
-        for group, memories in self.conflict_groups().items():
-            ids = ["m_" + m.memory_id for m in memories]
+
+            status = (memory.status or "active").casefold()
+            memory_fill = (
+                "#26334d" if status == "active"
+                else "#253044" if status == "historical"
+                else "#3a2c36" if status == "superseded"
+                else "#263044"
+            )
+
+            memory_label = (
+                f"{memory.attribute}: {memory.value}\\n"
+                f"{memory.valid_from} → {memory.valid_to or 'present'}\\n"
+                f"{status.upper()} · confidence {memory.confidence:.2f}"
+            )
+
+            lines.append(
+                f'"{entity_id}" [shape="box", style="rounded,filled", '
+                f'fillcolor="#172b46", color="#55b9df", '
+                f'label="{self._dot_escape(memory.entity)}"];'
+            )
+            lines.append(
+                f'"{mem_id}" [shape="box", style="rounded,filled", '
+                f'fillcolor="{memory_fill}", color="#9b8cff", '
+                f'label="{self._dot_escape(memory_label)}"];'
+            )
+            lines.append(
+                f'"{source_id}" [shape="note", style="filled", '
+                f'fillcolor="#15352f", color="#52c6a0", '
+                f'label="SOURCE\\n{self._dot_escape(memory.source)}"];'
+            )
+            lines.append(
+                f'"{entity_id}" -> "{mem_id}" '
+                '[label="stores", color="#6c83a8"];'
+            )
+            lines.append(
+                f'"{mem_id}" -> "{source_id}" '
+                '[label="provenance", color="#52c6a0"];'
+            )
+
+        for memories in self.conflict_groups().values():
+            ids = ["m_" + memory.memory_id for memory in memories]
             for i in range(len(ids)):
                 for j in range(i + 1, len(ids)):
-                    lines.append(f'"{ids[i]}" -> "{ids[j]}" [dir=none, color=red, label="conflict"];')
-        known_ids = {m.memory_id for m in self.memories}
+                    lines.append(
+                        f'"{ids[i]}" -> "{ids[j]}" [dir="none", '
+                        'color="#ff647c", fontcolor="#ff8798", '
+                        'penwidth="2.4", label="CONFLICT"];'
+                    )
+
+        known_ids = {memory.memory_id for memory in self.memories}
         for memory in self.memories:
             for dependency in (memory.depends_on or []):
                 if dependency in known_ids:
-                    lines.append(f'"m_{memory.memory_id}" -> "m_{dependency}" [style=dashed, label="depends on"];')
+                    lines.append(
+                        f'"m_{memory.memory_id}" -> "m_{dependency}" '
+                        '[style="dashed", color="#55d6e8", '
+                        'fontcolor="#55d6e8", penwidth="1.8", '
+                        'label="DEPENDS ON"];'
+                    )
+
         lines.append("}")
         return "\n".join(lines)
 

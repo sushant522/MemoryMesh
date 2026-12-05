@@ -163,3 +163,45 @@ The intelligence test suite covers alias equivalence, version distinction,
 polarity conflicts, temporal interval boundaries, confidence labeling, dependency
 impact, and store-level diagnostics. These are deterministic rules and should be
 expanded with independently authored examples before making broad reasoning claims.
+
+
+## Data safety: export, restore and demo reset
+
+The **Data & Safety** tab provides:
+- JSON export of the current memory records.
+- Validated restore from a MemoryMesh JSON export.
+- Automatic backup of the existing `data/memories.json` before a restore replaces it.
+- Clear warnings that exported memory files may contain sensitive information.
+
+Restore validates record fields, unique IDs, confidence values, date intervals and dependency references before writing. Invalid imports are rejected without replacing the current store. Writes use a temporary file and atomic replacement.
+
+The **Remove demo records** action in the Demo / Evaluation tab removes only the two built-in demo entities in the `demo` context. It refuses to proceed if a non-demo record depends on a demo record. It does not provide a one-click delete-all action.
+
+Keep exported JSON backups private. They may contain operational, personal or otherwise sensitive facts.
+
+## Deploy to Streamlit Community Cloud
+
+1. Push the project repository to GitHub.
+2. In Streamlit Community Cloud, create an app from the repository and select `app.py` as the entry point.
+3. The deployment uses `requirements.txt` for Python packages and `packages.txt` to install the Graphviz system executable.
+4. The `.streamlit/config.toml` file supplies headless server settings and conservative upload limits.
+
+The default JSON store is local to the running app instance. **A hosted Streamlit instance is not a durable multi-user database**: its local filesystem may be reset when the app is redeployed or restarted. For production or multi-user use, replace the local JSON store with a managed persistent database and add authentication/authorization before exposing private memories.
+
+## Full release verification
+
+Run the complete local verification sequence from the repository root:
+
+```powershell
+python -m unittest discover -s tests -v
+python scripts/run_retrieval_benchmark.py
+python scripts/preflight.py
+```
+
+Or run all three in sequence with:
+
+```powershell
+python scripts/verify_release.py
+```
+
+Preflight checks the Python runtime, required packages, Graphviz executable, Python source compilation and the read-only validity of the local memory store. A missing runtime dependency is a blocker, not a test failure.

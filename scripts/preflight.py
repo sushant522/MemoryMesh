@@ -6,12 +6,18 @@ The checks are read-only: the persistent memory file is never modified.
 from __future__ import annotations
 
 import importlib.util
+import py_compile
 import json
 import shutil
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from src.data_management import MemoryImportError, validate_memory_payload
+
 REQUIRED_MODULES = {
     "streamlit": "streamlit",
     "pandas": "pandas",
@@ -39,34 +45,29 @@ def check_memory_store(path: Path) -> tuple[bool, str]:
         return True, "Persistent memory file: not present yet (will be created on first save)"
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
-        if not isinstance(raw, list):
-            raise ValueError("root must be a JSON list")
-        ids = []
-        for index, item in enumerate(raw, start=1):
-            if not isinstance(item, dict):
-                raise ValueError(f"record {index} is not an object")
-            required = {
-                "memory_id", "entity", "attribute", "value", "context",
-                "valid_from", "valid_to", "source", "confidence", "created_at",
-            }
-            missing = required - item.keys()
-            if missing:
-                raise ValueError(f"record {index} missing fields: {sorted(missing)}")
-            ids.append(item["memory_id"])
-        if len(ids) != len(set(ids)):
-            raise ValueError("duplicate memory IDs")
-        known = set(ids)
-        for index, item in enumerate(raw, start=1):
-            unknown = set(item.get("depends_on") or []) - known
-            if unknown:
-                raise ValueError(f"record {index} has unknown dependencies: {sorted(unknown)}")
-        return True, f"Persistent memory file: valid ({len(raw)} records; read-only check)"
-    except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
+        memories = validate_memory_payload(raw)
+        return True, f"Persistent memory file: valid ({len(memories)} records; read-only check)"
+    except (OSError, json.JSONDecodeError, TypeError, ValueError, MemoryImportError) as exc:
         return False, f"Persistent memory file: INVALID ({exc})"
 
 
+def check_source_compiles(root: Path = ROOT) -> tuple[bool, str]:
+    source_files = sorted((root / "src").glob("*.py")) + [root / "app.py"]
+    try:
+        for source in source_files:
+            py_compile.compile(str(source), doraise=True)
+        return True, f"Python source compilation: passed ({len(source_files)} files)"
+    except (OSError, py_compile.PyCompileError) as exc:
+        return False, f"Python source compilation: FAILED ({exc})"
+
+
 def run_preflight(root: Path = ROOT) -> list[tuple[bool, str]]:
-    return [check_python(), *check_runtime_dependencies(), check_memory_store(root / "data" / "memories.json")]
+    return [
+        check_python(),
+        *check_runtime_dependencies(),
+        check_source_compiles(root),
+        check_memory_store(root / "data" / "memories.json"),
+    ]
 
 
 def main() -> int:

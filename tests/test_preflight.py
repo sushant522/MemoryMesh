@@ -24,6 +24,7 @@ class PreflightTests(unittest.TestCase):
             "value": "1", "context": "", "valid_from": "2026-01-01",
             "valid_to": None, "source": "test", "confidence": 0.9,
             "created_at": "2026-01-01T00:00:00+00:00", "depends_on": [],
+            "status": "active", "conflict_group": None,
         }
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "memories.json"
@@ -38,6 +39,7 @@ class PreflightTests(unittest.TestCase):
             "value": "1", "context": "", "valid_from": "2026-01-01",
             "valid_to": None, "source": "test", "confidence": 0.9,
             "created_at": "2026-01-01T00:00:00+00:00", "depends_on": ["missing"],
+            "status": "active", "conflict_group": None,
         }
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "memories.json"

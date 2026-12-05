@@ -1,25 +1,211 @@
 from pathlib import Path
 from datetime import date
-import streamlit as st
+import json
+
 import pandas as pd
+import streamlit as st
 
 from src.memory_engine import MemoryStore
 from src.explainability import retrieval_evidence, summarize_conflict_group
 from src.demo import load_conflict_demo, load_temporal_demo
 from src.timeline import build_timeline_records
 from src.intelligence import intelligence_snapshot, dependency_impact
+from src.data_management import (
+    MemoryImportError,
+    export_memories,
+    remove_demo_memories,
+    restore_memories,
+)
 
-st.set_page_config(page_title="MemoryMesh", page_icon="🧠", layout="wide")
-st.title("🧠 MemoryMesh")
-st.caption("Conflict-aware long-term AI memory · Explainable MVP")
+
+# ---------------------------------------------------------------------------
+# Page setup and visual system
+# ---------------------------------------------------------------------------
+st.set_page_config(
+    page_title="MemoryMesh | AI Memory Intelligence",
+    page_icon="🧠",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+
+st.markdown(
+    """
+    <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+    :root {
+        --mm-bg: #080d18;
+        --mm-panel: #101a2b;
+        --mm-panel-2: #142137;
+        --mm-border: rgba(148, 163, 184, .17);
+        --mm-text: #edf3ff;
+        --mm-muted: #9aaac2;
+        --mm-violet: #9b8cff;
+        --mm-cyan: #55d6e8;
+        --mm-green: #52d6a0;
+    }
+
+    html, body, [class*="css"] {
+        font-family: 'DM Sans', sans-serif;
+    }
+    .stApp {
+        background:
+          radial-gradient(ellipse at 8% 0%, rgba(100, 75, 210, .16), transparent 32%),
+          radial-gradient(ellipse at 92% 8%, rgba(34, 190, 210, .10), transparent 28%),
+          var(--mm-bg);
+        color: var(--mm-text);
+    }
+    [data-testid="stHeader"] { background: rgba(8, 13, 24, .82); }
+    [data-testid="stSidebar"] {
+        background: linear-gradient(180deg, #101a2b 0%, #0b1322 100%);
+        border-right: 1px solid var(--mm-border);
+    }
+    [data-testid="stSidebar"] > div { padding-top: 1.4rem; }
+    h1, h2, h3, h4 {
+        font-family: 'Space Grotesk', sans-serif !important;
+        letter-spacing: -.035em;
+        color: var(--mm-text);
+    }
+    p, label, li, [data-testid="stMarkdownContainer"] {
+        color: #d5deed;
+    }
+    .block-container {
+        max-width: 1500px;
+        padding-top: 2rem;
+        padding-bottom: 3rem;
+    }
+    [data-testid="stMetric"] {
+        background: linear-gradient(145deg, rgba(20, 33, 55, .96), rgba(13, 23, 40, .96));
+        border: 1px solid var(--mm-border);
+        border-radius: 16px;
+        padding: 16px 18px;
+        box-shadow: 0 10px 30px rgba(0,0,0,.13);
+    }
+    [data-testid="stMetricLabel"] { color: var(--mm-muted) !important; }
+    [data-testid="stMetricValue"] {
+        color: #f4f7ff !important;
+        font-family: 'Space Grotesk', sans-serif;
+    }
+    div[data-testid="stTabs"] button {
+        border-radius: 10px 10px 0 0;
+        font-weight: 600;
+    }
+    div[data-testid="stTabs"] button[aria-selected="true"] {
+        color: #c5baff;
+        border-bottom-color: var(--mm-violet);
+    }
+    .stButton > button, .stDownloadButton > button {
+        border-radius: 10px;
+        border: 1px solid rgba(155, 140, 255, .48);
+        background: linear-gradient(100deg, #6c5ce7, #4b79d8);
+        color: white;
+        font-weight: 700;
+        min-height: 2.65rem;
+        transition: .18s ease;
+    }
+    .stButton > button:hover, .stDownloadButton > button:hover {
+        border-color: #a99cff;
+        color: white;
+        filter: brightness(1.12);
+        transform: translateY(-1px);
+    }
+    .stButton > button:disabled { opacity: .42; }
+    input, textarea, [data-baseweb="select"] > div {
+        border-radius: 9px !important;
+    }
+    [data-testid="stExpander"] {
+        border: 1px solid var(--mm-border);
+        border-radius: 12px;
+        background: rgba(16, 26, 43, .55);
+    }
+    [data-testid="stDataFrame"], [data-testid="stTable"] {
+        border: 1px solid var(--mm-border);
+        border-radius: 12px;
+        overflow: hidden;
+    }
+    hr { border-color: var(--mm-border); }
+    .mm-brand {
+        display:flex; align-items:center; gap:12px;
+        margin: 0 0 1.2rem 0;
+    }
+    .mm-logo {
+        width:48px; height:48px; display:flex; align-items:center;
+        justify-content:center; border-radius:15px; font-size:25px;
+        background: linear-gradient(135deg, rgba(155,140,255,.28), rgba(85,214,232,.20));
+        border:1px solid rgba(155,140,255,.42);
+        box-shadow: 0 8px 26px rgba(100,90,220,.18);
+    }
+    .mm-brand-name {
+        font-family:'Space Grotesk',sans-serif; font-size:1.35rem;
+        font-weight:700; color:#f5f7ff; line-height:1.1;
+    }
+    .mm-brand-sub { color:#94a7c2; font-size:.76rem; margin-top:4px; }
+    .mm-hero {
+        position:relative; overflow:hidden; padding:27px 30px;
+        border:1px solid rgba(155,140,255,.28); border-radius:20px;
+        background:linear-gradient(112deg, rgba(31,39,78,.94), rgba(15,43,62,.91));
+        box-shadow:0 18px 50px rgba(0,0,0,.20);
+        margin: 0 0 1.35rem 0;
+    }
+    .mm-hero:after {
+        content:""; position:absolute; width:270px; height:270px;
+        right:-65px; top:-145px; border-radius:50%;
+        background:radial-gradient(circle, rgba(85,214,232,.24), transparent 68%);
+    }
+    .mm-eyebrow {
+        color:#9de7ed; text-transform:uppercase; letter-spacing:.15em;
+        font-size:.70rem; font-weight:700; margin-bottom:9px;
+    }
+    .mm-hero h1 {
+        font-size:clamp(1.8rem,3vw,2.55rem); margin:0 0 8px 0;
+        color:#fff; line-height:1.12;
+    }
+    .mm-hero p {
+        max-width:760px; color:#c0cde0; margin:0; font-size:.98rem;
+    }
+    .mm-chip {
+        display:inline-block; margin-top:17px; margin-right:7px;
+        padding:5px 10px; border-radius:999px;
+        background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.13);
+        color:#dce8f8; font-size:.74rem;
+    }
+    .mm-section-kicker {
+        color:#9b8cff; font-size:.72rem; font-weight:700;
+        letter-spacing:.12em; text-transform:uppercase; margin-bottom:3px;
+    }
+    .mm-note {
+        padding:12px 15px; border-radius:12px;
+        border:1px solid var(--mm-border); background:rgba(20,33,55,.65);
+        color:#b9c7db; font-size:.88rem;
+    }
+    .mm-status-dot {
+        display:inline-block; width:8px; height:8px; border-radius:50%;
+        background:#52d6a0; margin-right:7px;
+        box-shadow:0 0 12px rgba(82,214,160,.7);
+    }
+    .mm-card-title { font-weight:700; color:#eff4ff; font-size:1rem; }
+    .mm-muted { color:#9aaac2; font-size:.82rem; }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 
 DATA_PATH = Path("data/memories.json")
 store = MemoryStore(DATA_PATH)
 
 
+def section_heading(kicker: str, title: str, description: str | None = None) -> None:
+    st.markdown(f'<div class="mm-section-kicker">{kicker}</div>', unsafe_allow_html=True)
+    st.subheader(title)
+    if description:
+        st.caption(description)
+
+
 def render_decision(result: dict) -> None:
     operation = result.get("operation", "unknown").upper()
     reason = result.get("reason", "No decision explanation was returned.")
+
     if operation == "REJECT":
         st.error(f"Decision: {operation} — {reason}")
     elif operation in {"COEXIST", "MODIFY", "REPLACE"}:
@@ -86,15 +272,37 @@ def render_decision(result: dict) -> None:
                     "Overlapping": claim_analysis["overlapping_claims"],
                     "Method": claim_analysis["method"],
                 })
-                st.caption("Explanation is based on explicit rules and stored fields; it is not an LLM judgement.")
+                st.caption(
+                    "Explanation is based on explicit rules and stored fields; "
+                    "it is not an LLM judgement."
+                )
+
     explanation = result.get("explanation")
     if explanation:
         with st.expander("Additional structured conflict/correction details", expanded=False):
             st.json(explanation)
 
 
+# ---------------------------------------------------------------------------
+# Sidebar: primary action
+# ---------------------------------------------------------------------------
 with st.sidebar:
-    st.header("Add a memory")
+    st.markdown(
+        """
+        <div class="mm-brand">
+          <div class="mm-logo">🧠</div>
+          <div>
+            <div class="mm-brand-name">MemoryMesh</div>
+            <div class="mm-brand-sub">CONFLICT-AWARE AI MEMORY</div>
+          </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.markdown('<div class="mm-section-kicker">MEMORY INPUT</div>', unsafe_allow_html=True)
+    st.markdown("### Add a memory")
+    st.caption("Submit a fact with its context, time, source and confidence.")
+
     with st.form("add_memory_form", clear_on_submit=True):
         entity = st.text_input("Entity", placeholder="Server A")
         attribute = st.text_input("Attribute", placeholder="runtime")
@@ -111,7 +319,10 @@ with st.sidebar:
         selected_dependencies = st.multiselect(
             "Depends on (optional)", list(dependency_options.keys())
         )
-        submitted = st.form_submit_button("Process memory", type="primary")
+        submitted = st.form_submit_button(
+            "Process memory  →", type="primary", use_container_width=True
+        )
+
     if submitted:
         try:
             result = store.add(
@@ -124,16 +335,90 @@ with st.sidebar:
         except Exception as exc:
             st.error(str(exc))
 
+    st.divider()
+    st.caption("LOCAL-FIRST STORAGE")
+    st.markdown(
+        '<span class="mm-status-dot"></span> Memory file connected',
+        unsafe_allow_html=True,
+    )
+    st.caption("Your records remain in the local data folder.")
+
+
+# ---------------------------------------------------------------------------
+# Main dashboard header and at-a-glance metrics
+# ---------------------------------------------------------------------------
+st.markdown(
+    """
+    <div class="mm-hero">
+      <div class="mm-eyebrow">LONG-TERM MEMORY · DECISION INTELLIGENCE</div>
+      <h1>Memory that knows when facts change.</h1>
+      <p>
+        A conflict-aware memory layer that tracks what was true, when it was true,
+        where it came from, and why competing claims are preserved or rejected.
+      </p>
+      <span class="mm-chip">Temporal reasoning</span>
+      <span class="mm-chip">Conflict detection</span>
+      <span class="mm-chip">Source provenance</span>
+      <span class="mm-chip">Explainable decisions</span>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
 if "last_result" in st.session_state:
     render_decision(st.session_state.pop("last_result"))
 
-tab_memory, tab_timeline, tab_retrieve, tab_conflicts, tab_intelligence, tab_graph, tab_demo = st.tabs([
-    "Memory Store", "Memory Timeline", "Retrieve", "Conflicts & Explainability",
-    "Memory Intelligence", "Memory Graph", "Demo / Evaluation"
+snapshot_overview = intelligence_snapshot(store.memories)
+overview_cols = st.columns(4)
+overview_cols[0].metric("MEMORY RECORDS", len(store.memories))
+overview_cols[1].metric("CONFLICT GROUPS", len(store.conflict_groups()))
+overview_cols[2].metric(
+    "OVERLAPPING CLAIMS",
+    len(snapshot_overview["overlapping_distinct_claim_pairs"]),
+)
+overview_cols[3].metric(
+    "LOW CONFIDENCE",
+    len(snapshot_overview["low_confidence_memory_ids"]),
+)
+st.markdown(
+    '<div class="mm-note"><span class="mm-status-dot"></span>'
+    '<b>System ready.</b> Deterministic memory engine · Local JSON persistence · '
+    'Explainable rule-based decisions</div>',
+    unsafe_allow_html=True,
+)
+st.write("")
+
+
+# ---------------------------------------------------------------------------
+# Workspace navigation
+# ---------------------------------------------------------------------------
+(
+    tab_memory,
+    tab_timeline,
+    tab_retrieve,
+    tab_conflicts,
+    tab_intelligence,
+    tab_graph,
+    tab_demo,
+    tab_data,
+) = st.tabs([
+    "▦  Memory Store",
+    "◷  Timeline",
+    "⌕  Retrieve",
+    "⚡  Conflicts",
+    "✧  Intelligence",
+    "◎  Memory Graph",
+    "▶  Judge Showcase",
+    "⬡  Data & Safety",
 ])
 
+
 with tab_memory:
-    st.subheader("Stored memories")
+    section_heading(
+        "01 / KNOWLEDGE BASE",
+        "Stored memories",
+        "Every record retains its time range, provenance, confidence, context and relationships.",
+    )
     if store.memories:
         rows = []
         for memory in store.memories:
@@ -152,60 +437,106 @@ with tab_memory:
                 "Dependencies": ", ".join(memory.depends_on or []),
             })
         st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
-        col1, col2 = st.columns(2)
-        col1.metric("Total memory records", len(store.memories))
-        col2.metric("Conflict groups", len(store.conflict_groups()))
+        st.caption("Records are shown as stored. Use the timeline and conflict views to inspect their relationships.")
     else:
-        st.warning("No memories yet. Add a memory from the sidebar.")
+        st.info("No memories yet. Add a memory from the sidebar.")
+
 
 with tab_timeline:
-    st.subheader("Interactive memory timeline")
-    st.caption("Read-only chronological view of stored facts, validity intervals, provenance and conflict links.")
+    section_heading(
+        "02 / TEMPORAL HISTORY",
+        "Memory timeline",
+        "Inspect how facts evolve over time without changing the underlying records.",
+    )
     if not store.memories:
         st.info("Add memories to explore their timeline.")
     else:
         entities = sorted({m.entity for m in store.memories}, key=str.casefold)
-        selected_entity = st.selectbox("Entity", ["All entities"] + entities, key="timeline_entity")
-        scoped = [m for m in store.memories if selected_entity == "All entities" or m.entity.casefold() == selected_entity.casefold()]
+        selected_entity = st.selectbox(
+            "Entity", ["All entities"] + entities, key="timeline_entity"
+        )
+        scoped = [
+            m for m in store.memories
+            if selected_entity == "All entities"
+            or m.entity.casefold() == selected_entity.casefold()
+        ]
         contexts = sorted({m.context for m in scoped if m.context}, key=str.casefold)
-        selected_context = st.selectbox("Context", ["All contexts"] + contexts, key="timeline_context")
-        records = build_timeline_records(scoped, context=None if selected_context == "All contexts" else selected_context)
-        st.caption(f"Showing {len(records)} record(s), ordered by valid-from date. This view never modifies stored memories.")
+        selected_context = st.selectbox(
+            "Context", ["All contexts"] + contexts, key="timeline_context"
+        )
+        records = build_timeline_records(
+            scoped,
+            context=None if selected_context == "All contexts" else selected_context,
+        )
+        st.caption(
+            f"Showing {len(records)} record(s), ordered by valid-from date. "
+            "This view is read-only."
+        )
         if records:
             for row in records:
                 with st.container(border=True):
                     left, right = st.columns([3, 2])
-                    left.markdown(f"**{row['valid_from']} → {row['valid_to'] or 'Present (open-ended)'}**")
-                    left.markdown(f"{row['entity']} · {row['attribute']} = **{row['value']}**")
-                    conflict = f" · Conflict {row['conflict_group']}" if row['conflict_group'] else ""
+                    left.markdown(
+                        f"**{row['valid_from']} → "
+                        f"{row['valid_to'] or 'Present (open-ended)'}**"
+                    )
+                    left.markdown(
+                        f"{row['entity']} · {row['attribute']} = **{row['value']}**"
+                    )
+                    conflict = (
+                        f" · Conflict {row['conflict_group']}"
+                        if row["conflict_group"] else ""
+                    )
                     right.markdown(f"**{row['status'].upper()}**{conflict}")
-                    right.caption(f"Source: {row['source']} · Confidence: {row['confidence']:.2f}")
-                    if row['context']:
+                    right.caption(
+                        f"Source: {row['source']} · "
+                        f"Confidence: {row['confidence']:.2f}"
+                    )
+                    if row["context"]:
                         st.caption(f"Context: {row['context']}")
                     st.caption(f"Memory ID: {row['memory_id']}")
+
             st.markdown("**Timeline records**")
             st.dataframe(pd.DataFrame([{
-                "Valid from": r["valid_from"], "Valid to": r["valid_to"] or "Open-ended",
-                "Entity": r["entity"], "Attribute": r["attribute"], "Value": r["value"],
-                "Status": r["status"], "Source": r["source"], "Confidence": r["confidence"],
-                "Conflict group": r["conflict_group"] or "", "Memory ID": r["memory_id"],
+                "Valid from": r["valid_from"],
+                "Valid to": r["valid_to"] or "Open-ended",
+                "Entity": r["entity"],
+                "Attribute": r["attribute"],
+                "Value": r["value"],
+                "Status": r["status"],
+                "Source": r["source"],
+                "Confidence": r["confidence"],
+                "Conflict group": r["conflict_group"] or "",
+                "Memory ID": r["memory_id"],
             } for r in records]), width="stretch", hide_index=True)
         else:
             st.info("No memories match the selected filters.")
 
+
 with tab_retrieve:
-    st.subheader("Context-aware retrieval")
+    section_heading(
+        "03 / CONTEXTUAL RECALL",
+        "Retrieve a memory",
+        "Search stored facts for a requested date and optional context.",
+    )
     query = st.text_input(
         "Ask about stored information",
         placeholder="What runtime does Server A use?",
     )
     col1, col2 = st.columns(2)
     with col1:
-        query_date = st.date_input("As of date", value=date.today(), key="retrieve_date")
+        query_date = st.date_input(
+            "As of date", value=date.today(), key="retrieve_date"
+        )
     with col2:
-        query_context = st.text_input("Context filter (optional)", key="retrieve_context")
-    if st.button("Retrieve memories", type="primary"):
-        results = store.retrieve(query, query_date.isoformat(), query_context)
+        query_context = st.text_input(
+            "Context filter (optional)", key="retrieve_context"
+        )
+
+    if st.button("Retrieve memories  →", type="primary", key="retrieve_button"):
+        results = store.retrieve(
+            query, query_date.isoformat(), query_context
+        )
         st.session_state["last_retrieval"] = {
             "query": query,
             "date": query_date.isoformat(),
@@ -221,13 +552,18 @@ with tab_retrieve:
                     memory, query, query_context, query_date.isoformat()
                 )
                 with st.container(border=True):
-                    st.markdown(f"**#{rank} · {memory.entity} — {memory.attribute}: {memory.value}**")
+                    st.markdown(
+                        f"**#{rank} · {memory.entity} — "
+                        f"{memory.attribute}: {memory.value}**"
+                    )
                     st.caption(
                         f"Ranking score: {score} · Valid {memory.valid_from} to "
                         f"{memory.valid_to or 'open-ended'} · Source: {memory.source}"
                     )
                     with st.expander("Why this memory was retrieved"):
-                        st.write("Literal query-term overlap (not a claim of semantic understanding):")
+                        st.write(
+                            "Literal query-term overlap (not a claim of semantic understanding):"
+                        )
                         st.write({
                             "Entity terms": evidence["entity_matches"],
                             "Attribute terms": evidence["attribute_matches"],
@@ -240,21 +576,37 @@ with tab_retrieve:
                             "Confidence": evidence["confidence"],
                         })
                     if memory.conflict_group:
-                        st.warning(f"Belongs to conflict group: {memory.conflict_group}")
+                        st.warning(
+                            f"Belongs to conflict group: {memory.conflict_group}"
+                        )
+
 
 with tab_conflicts:
-    st.subheader("Conflict groups and resolution history")
+    section_heading(
+        "04 / CONTRADICTION HANDLING",
+        "Conflicts & explainability",
+        "See where claims disagree and whether competing validity intervals still overlap.",
+    )
     groups = store.conflict_groups()
     if not groups:
         st.info("No conflict groups have been recorded yet.")
     else:
         for group_id, claims in groups.items():
             summary = summarize_conflict_group(claims)
-            label = "UNRESOLVED" if summary["status"] == "unresolved" else "RESOLVED / HISTORICAL"
-            with st.expander(f"Conflict {group_id} · {label} · {summary['claim_count']} active/historical claims", expanded=True):
+            label = (
+                "UNRESOLVED"
+                if summary["status"] == "unresolved"
+                else "RESOLVED / HISTORICAL"
+            )
+            with st.expander(
+                f"Conflict {group_id} · {label} · "
+                f"{summary['claim_count']} active/historical claims",
+                expanded=True,
+            ):
                 st.write(
-                    "Unresolved means at least two distinct, non-superseded claims have overlapping validity intervals. "
-                    "Otherwise the group is resolved or historical."
+                    "Unresolved means at least two distinct, non-superseded claims "
+                    "have overlapping validity intervals. Otherwise the group is "
+                    "resolved or historical."
                 )
                 st.dataframe(pd.DataFrame([
                     {
@@ -272,33 +624,65 @@ with tab_conflicts:
                     for item in claims
                 ]), width="stretch", hide_index=True)
                 if summary["overlapping_conflict_pairs"]:
-                    st.warning(f"Overlapping competing claim pairs: {len(summary['overlapping_conflict_pairs'])}")
+                    st.warning(
+                        "Overlapping competing claim pairs: "
+                        f"{len(summary['overlapping_conflict_pairs'])}"
+                    )
                 else:
-                    st.success("No overlapping competing claims remain among non-superseded records.")
+                    st.success(
+                        "No overlapping competing claims remain among "
+                        "non-superseded records."
+                    )
+
 
 with tab_intelligence:
-    st.subheader("Memory intelligence diagnostics")
-    st.caption("Deterministic diagnostics for claim overlap, confidence signals and dependency impact. These rules do not claim general semantic understanding.")
+    section_heading(
+        "05 / RULE-BASED ANALYSIS",
+        "Memory intelligence",
+        "Deterministic diagnostics for claim overlap, confidence signals and dependency impact.",
+    )
     snapshot = intelligence_snapshot(store.memories)
     metric_cols = st.columns(3)
     metric_cols[0].metric("Stored records", snapshot["memory_count"])
-    metric_cols[1].metric("Low-confidence records", len(snapshot["low_confidence_memory_ids"]))
-    metric_cols[2].metric("Overlapping distinct claims", len(snapshot["overlapping_distinct_claim_pairs"]))
+    metric_cols[1].metric(
+        "Low-confidence records", len(snapshot["low_confidence_memory_ids"])
+    )
+    metric_cols[2].metric(
+        "Overlapping distinct claims",
+        len(snapshot["overlapping_distinct_claim_pairs"]),
+    )
 
     if snapshot["overlapping_distinct_claim_pairs"]:
-        st.warning("Potential unresolved overlapping claims detected by entity, attribute, context and value rules.")
-        st.dataframe(pd.DataFrame(snapshot["overlapping_distinct_claim_pairs"],
-                                  columns=["Memory ID A", "Memory ID B"]),
-                     width="stretch", hide_index=True)
+        st.warning(
+            "Potential unresolved overlapping claims detected by entity, "
+            "attribute, context and value rules."
+        )
+        st.dataframe(
+            pd.DataFrame(
+                snapshot["overlapping_distinct_claim_pairs"],
+                columns=["Memory ID A", "Memory ID B"],
+            ),
+            width="stretch",
+            hide_index=True,
+        )
     else:
-        st.success("No overlapping distinct active claim pairs detected by the current rules.")
+        st.success(
+            "No overlapping distinct active claim pairs detected by the current rules."
+        )
 
     if snapshot["low_confidence_memory_ids"]:
-        low_rows = [m for m in store.memories if m.memory_id in snapshot["low_confidence_memory_ids"]]
+        low_rows = [
+            m for m in store.memories
+            if m.memory_id in snapshot["low_confidence_memory_ids"]
+        ]
         st.markdown("**Low-confidence records (below 0.60)**")
         st.dataframe(pd.DataFrame([{
-            "Memory ID": m.memory_id, "Entity": m.entity, "Claim": f"{m.attribute}: {m.value}",
-            "Confidence": m.confidence, "Source": m.source, "Status": m.status
+            "Memory ID": m.memory_id,
+            "Entity": m.entity,
+            "Claim": f"{m.attribute}: {m.value}",
+            "Confidence": m.confidence,
+            "Source": m.source,
+            "Status": m.status,
         } for m in low_rows]), width="stretch", hide_index=True)
 
     if store.memories:
@@ -307,46 +691,245 @@ with tab_intelligence:
             f"{m.memory_id} | {m.entity}: {m.attribute}={m.value}": m.memory_id
             for m in store.memories
         }
-        selected = st.selectbox("Inspect dependents of memory", list(labels), key="dependency_inspector")
+        selected = st.selectbox(
+            "Inspect dependents of memory", list(labels), key="dependency_inspector"
+        )
         impact = dependency_impact(store.memories, [labels[selected]])
+        impact_cols = st.columns(3)
+        impact_cols[0].metric("Direct dependents", len(impact["direct_dependents"]))
+        impact_cols[1].metric(
+            "Transitive dependents", len(impact["transitive_dependents"])
+        )
+        impact_cols[2].metric("Impact count", impact["impact_count"])
         st.write({
             "Direct dependents": impact["direct_dependents"],
             "Transitive dependents": impact["transitive_dependents"],
-            "Impact count": impact["impact_count"],
             "Automatic cascade": impact["automatic_cascade"],
         })
-        st.caption("Dependency impact is diagnostic only; no dependent memory is automatically changed.")
-    st.caption("Confidence bands are heuristic labels for user-supplied scores, not calibrated probabilities.")
+        st.caption(
+            "Dependency impact is diagnostic only; no dependent memory is "
+            "automatically changed."
+        )
+    st.caption(
+        "Confidence bands are heuristic labels for user-supplied scores, "
+        "not calibrated probabilities."
+    )
+
 
 with tab_graph:
-    st.subheader("Memory graph")
-    st.caption("Entity → memory → source. Red edges mark conflict-group relationships; dashed edges mark dependencies.")
-    if store.memories:
-        st.graphviz_chart(store.graph_dot(), width="stretch")
-    else:
+    section_heading(
+        "06 / RELATIONSHIP MAP",
+        "Memory graph explorer",
+        "Explore the complete network or slide through entities to inspect their memories, provenance and conflicts.",
+    )
+
+    if not store.memories:
         st.info("Add memories to build the graph.")
+    else:
+        graph_entities = sorted(
+            {memory.entity for memory in store.memories},
+            key=str.casefold,
+        )
+
+        graph_view_mode = st.radio(
+            "Graph view",
+            ["Explore entities", "Complete network"],
+            horizontal=True,
+            key="graph_view_mode",
+        )
+
+        if graph_view_mode == "Complete network":
+            st.markdown(
+                '<div class="mm-note">Complete relationship map · '
+                'All stored entities and their memory records.</div>',
+                unsafe_allow_html=True,
+            )
+            st.graphviz_chart(store.graph_dot(), width="stretch")
+        else:
+            # Keep the selected entity in session state so Previous / Next
+            # controls behave like a simple sliding explorer.
+            if "graph_entity" not in st.session_state or (
+                st.session_state["graph_entity"] not in graph_entities
+            ):
+                st.session_state["graph_entity"] = graph_entities[0]
+
+            # Streamlit executes button callbacks before rerunning the script.
+            # This safely updates the selectbox's keyed state before the widget
+            # is instantiated on the next run.
+            def _move_graph_entity(step):
+                current = st.session_state.get("graph_entity", graph_entities[0])
+                current_index = graph_entities.index(current)
+                next_index = max(0, min(len(graph_entities) - 1, current_index + step))
+                st.session_state["graph_entity"] = graph_entities[next_index]
+
+            selected_entity = st.selectbox(
+                "Explore entity",
+                graph_entities,
+                key="graph_entity",
+            )
+            selected_index = graph_entities.index(selected_entity)
+
+            previous_col, position_col, next_col = st.columns([1, 2, 1])
+            with previous_col:
+                st.button(
+                    "← Previous",
+                    disabled=selected_index == 0,
+                    use_container_width=True,
+                    key="graph_previous_entity",
+                    on_click=_move_graph_entity,
+                    args=(-1,),
+                )
+            with position_col:
+                st.markdown(
+                    f'<div style="text-align:center;padding:.55rem 0;'
+                    f'color:#aebdd3;font-size:.85rem;font-weight:600;">'
+                    f'ENTITY {selected_index + 1:02d} / {len(graph_entities):02d}'
+                    f'</div>',
+                    unsafe_allow_html=True,
+                )
+            with next_col:
+                st.button(
+                    "Next →",
+                    disabled=selected_index == len(graph_entities) - 1,
+                    use_container_width=True,
+                    key="graph_next_entity",
+                    on_click=_move_graph_entity,
+                    args=(1,),
+                )
+
+            entity_memories = [
+                memory for memory in store.memories
+                if memory.entity.casefold() == selected_entity.casefold()
+            ]
+            entity_conflict_ids = {
+                memory.conflict_group
+                for memory in entity_memories
+                if memory.conflict_group
+            }
+            entity_conflict_count = sum(
+                1 for group_id in entity_conflict_ids
+                if len([
+                    memory for memory in store.conflict_groups().get(group_id, [])
+                    if memory.status not in {"rejected", "superseded"}
+                ]) > 1
+            )
+            active_count = sum(
+                memory.status == "active" for memory in entity_memories
+            )
+
+            summary_cols = st.columns(3)
+            summary_cols[0].metric("MEMORY RECORDS", len(entity_memories))
+            summary_cols[1].metric("ACTIVE RECORDS", active_count)
+            summary_cols[2].metric("CONFLICT GROUPS", entity_conflict_count)
+
+            st.markdown(
+                f'<div class="mm-note"><b>{selected_entity}</b> · '
+                f'{len(entity_memories)} stored record(s). '
+                'The focused graph below shows this entity and its directly '
+                'associated provenance and conflict links.</div>',
+                unsafe_allow_html=True,
+            )
+
+            # Reuse the existing graph builder on a temporary, in-memory view.
+            # This does not save, mutate or replace the real memory store.
+            focused_graph_store = MemoryStore()
+            focused_graph_store.memories = entity_memories
+            st.graphviz_chart(
+                focused_graph_store.graph_dot(),
+                width="stretch",
+            )
+
+            st.markdown("### Entity memory details")
+            for memory in sorted(
+                entity_memories,
+                key=lambda item: (item.valid_from, item.created_at),
+                reverse=True,
+            ):
+                with st.container(border=True):
+                    left, right = st.columns([3, 1])
+                    left.markdown(
+                        f"**{memory.attribute}: {memory.value}**"
+                    )
+                    left.caption(
+                        f"Valid {memory.valid_from} → "
+                        f"{memory.valid_to or 'Present'} · "
+                        f"Source: {memory.source}"
+                    )
+                    if memory.context:
+                        left.caption(f"Context: {memory.context}")
+                    right.metric("Confidence", f"{memory.confidence:.2f}")
+                    status_color = (
+                        "success" if memory.status == "active"
+                        else "secondary" if memory.status == "historical"
+                        else "warning"
+                    )
+                    st.markdown(
+                        f'<span class="mm-chip">{memory.status.upper()}</span>',
+                        unsafe_allow_html=True,
+                    )
+                    if memory.conflict_group:
+                        st.caption(
+                            f"Conflict group: {memory.conflict_group}"
+                        )
+                    if memory.depends_on:
+                        st.caption(
+                            "Depends on: " + ", ".join(memory.depends_on)
+                        )
+
 
 with tab_demo:
-    st.subheader("Temporal demonstration")
-    st.write(
-        "Uses a dedicated ‘MemoryMesh Demo Server’ entity so the demonstration "
-        "does not modify your Server A or Server B memories. A later runtime "
-        "fact should close the earlier fact's validity interval."
+    section_heading(
+        "07 / LIVE PRODUCT WALKTHROUGH",
+        "Judge showcase",
+        "Two isolated scenarios demonstrate temporal replacement and conflict coexistence.",
     )
-    if st.button("Load temporal demo"):
+    st.markdown(
+        '<div class="mm-note">The showcase uses dedicated demo entities and the same '
+        'memory engine as the main application. It is designed to leave your other '
+        'stored memories untouched.</div>',
+        unsafe_allow_html=True,
+    )
+    if st.button(
+        "▶  Run complete showcase",
+        type="primary",
+        key="run_complete_showcase",
+    ):
+        st.session_state["temporal_demo_result"] = load_temporal_demo(store)
+        st.session_state["conflict_demo_result"] = load_conflict_demo(store)
+        st.success(
+            "Both demonstration scenarios have been executed. "
+            "Review the temporal and conflict results below."
+        )
+
+    st.divider()
+    st.markdown("### A. Temporal reasoning")
+    st.write(
+        "A later runtime fact should close the earlier fact's validity interval "
+        "while preserving the historical record."
+    )
+    if st.button("Load temporal demo", key="load_temporal_demo"):
         st.session_state["temporal_demo_result"] = load_temporal_demo(store)
 
     demo_result = st.session_state.get("temporal_demo_result")
     if demo_result:
         outcomes = [item["operation"] for item in demo_result["outcomes"]]
-        st.write("Actual memory-engine outcomes:")
+        st.write("**Actual memory-engine outcomes**")
         st.json(outcomes)
         if demo_result["already_loaded"]:
-            st.info("The isolated demo timeline already exists. No duplicate memories were added.")
+            st.info(
+                "The isolated demo timeline already exists. "
+                "No duplicate memories were added."
+            )
         elif outcomes == ["add", "replace"]:
-            st.success("Temporal demo completed: the later fact replaced the active timeline while preserving history.")
+            st.success(
+                "Temporal demo completed: the later fact replaced the active "
+                "timeline while preserving history."
+            )
         else:
-            st.warning("The demo ran, but returned an unexpected operation sequence. Review the records below.")
+            st.warning(
+                "The demo ran, but returned an unexpected operation sequence. "
+                "Review the records below."
+            )
 
         if demo_result["records"]:
             st.markdown("**Demo timeline**")
@@ -364,33 +947,45 @@ with tab_demo:
             ]), width="stretch", hide_index=True)
 
     st.divider()
-    st.subheader("Guided conflict demonstration")
+    st.markdown("### B. Conflict-aware coexistence")
     st.write(
-        "Load two same-date database claims from different sources. MemoryMesh should "
-        "preserve both claims, mark the disagreement as unresolved, and retrieve both "
-        "instead of silently choosing one."
+        "Two same-date database claims from different sources should both be "
+        "preserved and marked as an unresolved disagreement."
     )
-    if st.button("Load conflict demo"):
+    if st.button("Load conflict demo", key="load_conflict_demo"):
         st.session_state["conflict_demo_result"] = load_conflict_demo(store)
 
     conflict_demo = st.session_state.get("conflict_demo_result")
     if conflict_demo:
-        conflict_outcomes = [item["operation"] for item in conflict_demo["outcomes"]]
+        conflict_outcomes = [
+            item["operation"] for item in conflict_demo["outcomes"]
+        ]
         if conflict_demo["already_loaded"]:
-            st.info("The isolated conflict scenario already exists. No duplicate memories were added.")
+            st.info(
+                "The isolated conflict scenario already exists. "
+                "No duplicate memories were added."
+            )
         elif conflict_outcomes == ["add", "coexist"]:
-            st.success("Conflict detected: both same-date claims were preserved (ADD → COEXIST).")
+            st.success(
+                "Conflict detected: both same-date claims were preserved "
+                "(ADD → COEXIST)."
+            )
         else:
-            st.warning(f"Unexpected conflict-demo operations: {conflict_outcomes}")
+            st.warning(
+                f"Unexpected conflict-demo operations: {conflict_outcomes}"
+            )
 
         conflict_summary = summarize_conflict_group(conflict_demo["records"])
         if conflict_summary["status"] == "unresolved":
             st.warning(
                 f"UNRESOLVED conflict · {conflict_summary['claim_count']} claims · "
-                f"{len(conflict_summary['overlapping_conflict_pairs'])} overlapping pair(s)"
+                f"{len(conflict_summary['overlapping_conflict_pairs'])} "
+                "overlapping pair(s)"
             )
         else:
-            st.error("Expected an unresolved conflict, but the claims do not overlap.")
+            st.error(
+                "Expected an unresolved conflict, but the claims do not overlap."
+            )
 
         st.dataframe(pd.DataFrame([
             {
@@ -407,24 +1002,136 @@ with tab_demo:
 
         st.markdown("**Context-aware retrieval of the competing claims**")
         conflict_retrieval = store.retrieve(
-            "What database MemoryMesh Demo Database", date.today().isoformat(), "demo"
+            "What database MemoryMesh Demo Database",
+            date.today().isoformat(),
+            "demo",
         )
-        if {item.value for item, _ in conflict_retrieval} == {"PostgreSQL", "MySQL"}:
-            st.success("Both competing claims were retrieved; neither was silently discarded.")
+        if {item.value for item, _ in conflict_retrieval} == {
+            "PostgreSQL", "MySQL"
+        }:
+            st.success(
+                "Both competing claims were retrieved; neither was silently discarded."
+            )
             for item, score in conflict_retrieval:
                 st.write(
                     f"- **{item.value}** · score {score} · source: {item.source} · "
                     f"confidence: {item.confidence:.2f}"
                 )
         else:
-            st.error("The retrieval result did not contain both expected competing claims.")
+            st.error(
+                "The retrieval result did not contain both expected competing claims."
+            )
 
-    st.subheader("Reset demo data")
-    st.warning("This permanently clears the local JSON memory file.")
-    confirmed = st.checkbox("I understand this will delete every stored memory.")
-    if st.button("Clear all memories", disabled=not confirmed):
-        store.memories = []
-        store.save()
-        st.session_state.pop("last_retrieval", None)
-        st.success("Memory store cleared.")
-        st.rerun()
+    st.divider()
+    st.markdown("### C. Reset isolated demo data")
+    st.caption(
+        "This removes only records belonging to the two built-in demo entities "
+        "in the 'demo' context. Your other memories are preserved."
+    )
+    confirmed = st.checkbox(
+        "I understand this removes the built-in demo scenarios only.",
+        key="confirm_demo_reset",
+    )
+    if st.button(
+        "Remove demo records",
+        disabled=not confirmed,
+        key="remove_demo_records",
+    ):
+        try:
+            removed = remove_demo_memories(store)
+            st.session_state.pop("temporal_demo_result", None)
+            st.session_state.pop("conflict_demo_result", None)
+            st.success(
+                f"Removed {removed} demo record(s). Other memories were preserved."
+            )
+            st.rerun()
+        except MemoryImportError as exc:
+            st.error(str(exc))
+
+
+with tab_data:
+    section_heading(
+        "08 / PORTABILITY & CONTROL",
+        "Data export, restore and safety",
+        "Create a portable backup or restore a previously exported MemoryMesh JSON file.",
+    )
+    st.markdown("### Export current memory store")
+    export_bytes = export_memories(store.memories)
+    st.download_button(
+        "↓  Download memory backup (JSON)",
+        data=export_bytes,
+        file_name="memorymesh_memories_backup.json",
+        mime="application/json",
+        help=(
+            "Downloads all current memory records. "
+            "Store the file somewhere private and secure."
+        ),
+        use_container_width=True,
+    )
+
+    st.divider()
+    st.markdown("### Restore from a JSON backup")
+    st.warning(
+        "Restore replaces the current memory store. The uploaded file is validated "
+        "and the current store is backed up first."
+    )
+    uploaded = st.file_uploader(
+        "Choose a JSON backup", type=["json"], key="memory_restore_upload"
+    )
+    restore_confirmed = st.checkbox(
+        "I understand that restore replaces the current memory store. "
+        "The current file will be backed up first.",
+        key="confirm_memory_restore",
+    )
+    if st.button(
+        "Validate and restore backup",
+        disabled=uploaded is None or not restore_confirmed,
+        key="restore_backup",
+    ):
+        try:
+            payload = json.loads(uploaded.getvalue().decode("utf-8"))
+            restored_count, backup_path = restore_memories(DATA_PATH, payload)
+            store.load()
+            st.session_state.pop("last_result", None)
+            st.session_state.pop("last_retrieval", None)
+            if backup_path:
+                st.success(
+                    f"Restored {restored_count} record(s). "
+                    f"Previous data backup: {backup_path.name}"
+                )
+            else:
+                st.success(
+                    f"Restored {restored_count} record(s). "
+                    "No previous store existed to back up."
+                )
+            st.rerun()
+        except (
+            UnicodeDecodeError,
+            json.JSONDecodeError,
+            MemoryImportError,
+            OSError,
+        ) as exc:
+            st.error(f"Restore cancelled: {exc}")
+
+    st.divider()
+    st.markdown("### Data safety notes")
+    st.markdown(
+        """
+        - Memory data is stored locally in `data/memories.json` by default.
+        - Export files may contain sensitive operational or personal facts; keep them private.
+        - Restore replaces the current store only after validation and creates a backup first.
+        - Demo reset removes only the two built-in demo entities; it does not clear other memories.
+        """
+    )
+
+
+st.divider()
+st.markdown(
+    """
+    <div style="text-align:center;padding:8px 0 2px 0;color:#8092ad;font-size:.78rem;">
+      <b style="color:#c6c0ff;">MemoryMesh</b> · Conflict-aware long-term AI memory
+      <br/>Deterministic · Temporal · Provenance-aware · Explainable
+    </div>
+    """,
+    unsafe_allow_html=True,
+)

@@ -1,5 +1,13 @@
 __pycache__/
 *.py[cod]
 .venv/
-.streamlit/
+.env
+.env.*
+.streamlit/*
+!.streamlit/config.toml
+.streamlit/secrets.toml
 data/
+*.backup
+*.tmp
+.pytest_cache/
+.mypy_cache/
