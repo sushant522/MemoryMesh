@@ -6,6 +6,7 @@ import pandas as pd
 from src.memory_engine import MemoryStore
 from src.explainability import retrieval_evidence, summarize_conflict_group
 from src.demo import load_conflict_demo, load_temporal_demo
+from src.timeline import build_timeline_records
 
 st.set_page_config(page_title="MemoryMesh", page_icon="🧠", layout="wide")
 st.title("🧠 MemoryMesh")
@@ -114,8 +115,8 @@ with st.sidebar:
 if "last_result" in st.session_state:
     render_decision(st.session_state.pop("last_result"))
 
-tab_memory, tab_retrieve, tab_conflicts, tab_graph, tab_demo = st.tabs([
-    "Memory Store", "Retrieve", "Conflicts & Explainability", "Memory Graph", "Demo / Evaluation"
+tab_memory, tab_timeline, tab_retrieve, tab_conflicts, tab_graph, tab_demo = st.tabs([
+    "Memory Store", "Memory Timeline", "Retrieve", "Conflicts & Explainability", "Memory Graph", "Demo / Evaluation"
 ])
 
 with tab_memory:
@@ -143,6 +144,41 @@ with tab_memory:
         col2.metric("Conflict groups", len(store.conflict_groups()))
     else:
         st.warning("No memories yet. Add a memory from the sidebar.")
+
+with tab_timeline:
+    st.subheader("Interactive memory timeline")
+    st.caption("Read-only chronological view of stored facts, validity intervals, provenance and conflict links.")
+    if not store.memories:
+        st.info("Add memories to explore their timeline.")
+    else:
+        entities = sorted({m.entity for m in store.memories}, key=str.casefold)
+        selected_entity = st.selectbox("Entity", ["All entities"] + entities, key="timeline_entity")
+        scoped = [m for m in store.memories if selected_entity == "All entities" or m.entity.casefold() == selected_entity.casefold()]
+        contexts = sorted({m.context for m in scoped if m.context}, key=str.casefold)
+        selected_context = st.selectbox("Context", ["All contexts"] + contexts, key="timeline_context")
+        records = build_timeline_records(scoped, context=None if selected_context == "All contexts" else selected_context)
+        st.caption(f"Showing {len(records)} record(s), ordered by valid-from date. This view never modifies stored memories.")
+        if records:
+            for row in records:
+                with st.container(border=True):
+                    left, right = st.columns([3, 2])
+                    left.markdown(f"**{row['valid_from']} → {row['valid_to'] or 'Present (open-ended)'}**")
+                    left.markdown(f"{row['entity']} · {row['attribute']} = **{row['value']}**")
+                    conflict = f" · Conflict {row['conflict_group']}" if row['conflict_group'] else ""
+                    right.markdown(f"**{row['status'].upper()}**{conflict}")
+                    right.caption(f"Source: {row['source']} · Confidence: {row['confidence']:.2f}")
+                    if row['context']:
+                        st.caption(f"Context: {row['context']}")
+                    st.caption(f"Memory ID: {row['memory_id']}")
+            st.markdown("**Timeline records**")
+            st.dataframe(pd.DataFrame([{
+                "Valid from": r["valid_from"], "Valid to": r["valid_to"] or "Open-ended",
+                "Entity": r["entity"], "Attribute": r["attribute"], "Value": r["value"],
+                "Status": r["status"], "Source": r["source"], "Confidence": r["confidence"],
+                "Conflict group": r["conflict_group"] or "", "Memory ID": r["memory_id"],
+            } for r in records]), width="stretch", hide_index=True)
+        else:
+            st.info("No memories match the selected filters.")
 
 with tab_retrieve:
     st.subheader("Context-aware retrieval")

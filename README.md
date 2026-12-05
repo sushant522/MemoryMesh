@@ -131,3 +131,11 @@ effect, provenance, confidence, and whether history was preserved. The Streamlit
 decision panel renders this evidence in a readable form; the existing operation,
 reason, memory, previous, conflicts, and structured explanation fields remain
 available to existing callers.
+
+
+### Interactive memory timeline (Phase 9)
+
+The Memory Timeline tab provides a read-only chronological view of stored memories.
+Filter by entity and context to inspect validity intervals, active/historical status,
+source provenance, confidence, and conflict-group membership. The timeline is built
+from the live JSON-backed memory store and does not mutate records.
