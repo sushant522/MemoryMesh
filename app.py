@@ -7,6 +7,7 @@ from src.memory_engine import MemoryStore
 from src.explainability import retrieval_evidence, summarize_conflict_group
 from src.demo import load_conflict_demo, load_temporal_demo
 from src.timeline import build_timeline_records
+from src.intelligence import intelligence_snapshot, dependency_impact
 
 st.set_page_config(page_title="MemoryMesh", page_icon="🧠", layout="wide")
 st.title("🧠 MemoryMesh")
@@ -74,7 +75,18 @@ def render_decision(result: dict) -> None:
             if affected:
                 st.write("**Evidence considered:**")
                 st.dataframe(pd.DataFrame(affected), width="stretch", hide_index=True)
-            st.caption("Explanation is based on explicit memory-engine rules and stored record fields.")
+            claim_analysis = decision_evidence.get("claim_analysis")
+            if claim_analysis:
+                st.write("**Intelligence assessment:**")
+                st.write({
+                    "Comparable claims": claim_analysis["comparable_claim_count"],
+                    "Equivalent": claim_analysis["equivalent_claims"],
+                    "Distinct": claim_analysis["distinct_claims"],
+                    "Polarity conflicts": claim_analysis["polarity_conflicts"],
+                    "Overlapping": claim_analysis["overlapping_claims"],
+                    "Method": claim_analysis["method"],
+                })
+                st.caption("Explanation is based on explicit rules and stored fields; it is not an LLM judgement.")
     explanation = result.get("explanation")
     if explanation:
         with st.expander("Additional structured conflict/correction details", expanded=False):
@@ -115,8 +127,9 @@ with st.sidebar:
 if "last_result" in st.session_state:
     render_decision(st.session_state.pop("last_result"))
 
-tab_memory, tab_timeline, tab_retrieve, tab_conflicts, tab_graph, tab_demo = st.tabs([
-    "Memory Store", "Memory Timeline", "Retrieve", "Conflicts & Explainability", "Memory Graph", "Demo / Evaluation"
+tab_memory, tab_timeline, tab_retrieve, tab_conflicts, tab_intelligence, tab_graph, tab_demo = st.tabs([
+    "Memory Store", "Memory Timeline", "Retrieve", "Conflicts & Explainability",
+    "Memory Intelligence", "Memory Graph", "Demo / Evaluation"
 ])
 
 with tab_memory:
@@ -262,6 +275,48 @@ with tab_conflicts:
                     st.warning(f"Overlapping competing claim pairs: {len(summary['overlapping_conflict_pairs'])}")
                 else:
                     st.success("No overlapping competing claims remain among non-superseded records.")
+
+with tab_intelligence:
+    st.subheader("Memory intelligence diagnostics")
+    st.caption("Deterministic diagnostics for claim overlap, confidence signals and dependency impact. These rules do not claim general semantic understanding.")
+    snapshot = intelligence_snapshot(store.memories)
+    metric_cols = st.columns(3)
+    metric_cols[0].metric("Stored records", snapshot["memory_count"])
+    metric_cols[1].metric("Low-confidence records", len(snapshot["low_confidence_memory_ids"]))
+    metric_cols[2].metric("Overlapping distinct claims", len(snapshot["overlapping_distinct_claim_pairs"]))
+
+    if snapshot["overlapping_distinct_claim_pairs"]:
+        st.warning("Potential unresolved overlapping claims detected by entity, attribute, context and value rules.")
+        st.dataframe(pd.DataFrame(snapshot["overlapping_distinct_claim_pairs"],
+                                  columns=["Memory ID A", "Memory ID B"]),
+                     width="stretch", hide_index=True)
+    else:
+        st.success("No overlapping distinct active claim pairs detected by the current rules.")
+
+    if snapshot["low_confidence_memory_ids"]:
+        low_rows = [m for m in store.memories if m.memory_id in snapshot["low_confidence_memory_ids"]]
+        st.markdown("**Low-confidence records (below 0.60)**")
+        st.dataframe(pd.DataFrame([{
+            "Memory ID": m.memory_id, "Entity": m.entity, "Claim": f"{m.attribute}: {m.value}",
+            "Confidence": m.confidence, "Source": m.source, "Status": m.status
+        } for m in low_rows]), width="stretch", hide_index=True)
+
+    if store.memories:
+        st.markdown("**Dependency impact inspector**")
+        labels = {
+            f"{m.memory_id} | {m.entity}: {m.attribute}={m.value}": m.memory_id
+            for m in store.memories
+        }
+        selected = st.selectbox("Inspect dependents of memory", list(labels), key="dependency_inspector")
+        impact = dependency_impact(store.memories, [labels[selected]])
+        st.write({
+            "Direct dependents": impact["direct_dependents"],
+            "Transitive dependents": impact["transitive_dependents"],
+            "Impact count": impact["impact_count"],
+            "Automatic cascade": impact["automatic_cascade"],
+        })
+        st.caption("Dependency impact is diagnostic only; no dependent memory is automatically changed.")
+    st.caption("Confidence bands are heuristic labels for user-supplied scores, not calibrated probabilities.")
 
 with tab_graph:
     st.subheader("Memory graph")

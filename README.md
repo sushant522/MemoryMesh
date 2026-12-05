@@ -139,3 +139,27 @@ The Memory Timeline tab provides a read-only chronological view of stored memori
 Filter by entity and context to inspect validity intervals, active/historical status,
 source provenance, confidence, and conflict-group membership. The timeline is built
 from the live JSON-backed memory store and does not mutate records.
+
+
+### Deterministic intelligence layer (Phase 10)
+
+The Memory Intelligence tab adds transparent diagnostics for overlapping distinct
+active claims, low user-supplied confidence scores, and direct/transitive dependency
+impact. The dependency inspector is read-only and never cascades changes.
+
+The ingestion decision evidence now includes a deterministic claim comparison
+summary. A small explicit alias vocabulary recognizes selected equivalent terms
+(e.g. Postgres/PostgreSQL, JS/JavaScript, K8s/Kubernetes) while preserving meaningful
+version differences. Basic polarity wording such as "enabled" versus "not enabled"
+is flagged as a polarity conflict. This is deliberately narrow rule-based matching,
+not general semantic understanding.
+
+Confidence is treated as a user-supplied heuristic signal with low/medium/high
+bands; it is not a calibrated probability and does not override temporal chronology
+or explicit correction rules. Same-date distinct claims continue to coexist rather
+than being silently selected based on confidence.
+
+The intelligence test suite covers alias equivalence, version distinction,
+polarity conflicts, temporal interval boundaries, confidence labeling, dependency
+impact, and store-level diagnostics. These are deterministic rules and should be
+expanded with independently authored examples before making broad reasoning claims.

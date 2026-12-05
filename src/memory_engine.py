@@ -11,6 +11,8 @@ import re
 import tempfile
 import uuid
 
+from src.intelligence import analyze_claim, canonical_value, confidence_assessment
+
 
 def today_iso() -> str:
     return date.today().isoformat()
@@ -256,6 +258,8 @@ class MemoryStore:
                     else "New fact recorded without closing an overlapping record."
                 ),
                 "history_preserved": True,
+                "confidence_assessment": confidence_assessment(new_memory.confidence) if new_memory else None,
+                "claim_analysis": analyze_claim(new_memory, self.memories) if new_memory else None,
                 "provenance": (
                     {"source": new_memory.source, "confidence": new_memory.confidence}
                     if new_memory else None
@@ -290,12 +294,12 @@ class MemoryStore:
 
         covering = [m for m in same_key if covers(m, valid_from)]
         duplicate = next(
-            (m for m in covering if normalize(m.value) == normalize(value)),
+            (m for m in covering if canonical_value(m.value) == canonical_value(value)),
             None,
         )
         conflicting_covering = [
             memory for memory in covering
-            if normalize(memory.value) != normalize(value)
+            if canonical_value(memory.value) != canonical_value(value)
         ]
         if duplicate and (not correction or not conflicting_covering):
             return {
@@ -314,7 +318,7 @@ class MemoryStore:
         # Same-date disagreement cannot be resolved by chronology alone.
         same_date_conflicts = [
             m for m in covering
-            if m.valid_from == valid_from and normalize(m.value) != normalize(value)
+            if m.valid_from == valid_from and canonical_value(m.value) != canonical_value(value)
         ]
         if same_date_conflicts and not correction:
             group = next((m.conflict_group for m in same_date_conflicts if m.conflict_group), None) or str(uuid.uuid4())[:8]
@@ -389,7 +393,7 @@ class MemoryStore:
                         "Correction requested, but no existing claim covers the requested date.",
                     ),
                 }
-            if all(normalize(memory.value) == normalize(value) for memory in targets):
+            if all(canonical_value(memory.value) == canonical_value(value) for memory in targets):
                 return {
                     "operation": "reject",
                     "reason": "This value is already valid for the requested date and context.",
@@ -460,7 +464,7 @@ class MemoryStore:
         new.status = "historical" if next_start else "active"
 
         # Close the older record(s) that were valid when this fact became true.
-        earlier_covering = [m for m in covering if m.valid_from < valid_from and normalize(m.value) != normalize(value)]
+        earlier_covering = [m for m in covering if m.valid_from < valid_from and canonical_value(m.value) != canonical_value(value)]
         for old in earlier_covering:
             old.valid_to = valid_from
             old.status = "historical"
