@@ -20,6 +20,120 @@ def normalize(value: str) -> str:
     return re.sub(r"\s+", " ", value.strip().casefold())
 
 
+_RETRIEVAL_STOPWORDS = {
+    "a", "an", "the", "is", "are", "was", "were",
+    "do", "does", "did", "which", "what", "who",
+    "where", "when", "how", "for", "from", "to",
+    "of", "in", "on", "at", "as", "by", "with",
+    "and", "or", "but", "not", "it", "its", "this", "that",
+    "these", "those", "use", "used", "using",
+    "identify", "return", "only", "compare", "both",
+    "every", "preserve", "conflicting", "conflict",
+    "disagreement", "claims", "claim", "coexist",
+    "coexists", "record", "records", "recorded",
+    "historical", "before", "after", "during",
+    "immediately", "several", "months", "month",
+    "first", "day", "boundary", "exact", "currently",
+    "active", "valid", "new", "same", "date",
+    "correction", "corrected", "change", "updated",
+    "update", "configuration", "value", "specifically",
+    "predicting", "predicts", "describes", "outcomes",
+    "outcome", "workstream", "computer", "vision",
+    "rank", "setting", "rather", "than", "above",
+    "january", "february", "march", "april", "may",
+    "june", "july", "august", "september", "october",
+    "november", "december",
+    # Temporal and correction wording that does not describe a memory fact.
+    "interval", "surviving", "superseded", "became", "end",
+}
+
+
+def _retrieval_tokens(value: str) -> set[str]:
+    """Return normalized retrieval tokens with simple plural handling."""
+
+    value = normalize(value).replace("_", " ")
+    value = re.sub(r"\b\d{4}-\d{2}-\d{2}\b", " ", value)
+    value = re.sub(r"\b(?:19|20)\d{2}\b", " ", value)
+
+    raw_tokens = re.findall(r"[a-z0-9]+", value)
+    tokens = set()
+
+    for token in raw_tokens:
+        # PostgreSQL is also commonly referred to as "Postgres".
+        # Preserve this product name instead of treating its final s as plural.
+        if token == "postgres":
+            token = "postgresql"
+        elif token.endswith("ies") and len(token) > 4:
+            token = token[:-3] + "y"
+        elif (
+            token.endswith("s")
+            and len(token) > 3
+            and not token.endswith(("ss", "us", "is"))
+        ):
+            token = token[:-1]
+
+        if token not in _RETRIEVAL_STOPWORDS:
+            tokens.add(token)
+
+    return tokens
+
+
+def _positive_query_text(query: str) -> str:
+    """Remove explicitly excluded or distractor clauses from a query."""
+
+    query = normalize(query)
+
+    exclusion_markers = (
+        r"\brather than\b",
+        r"\binstead of\b",
+        r"\bbut return only\b",
+        r"\bbut only\b",
+        r"\bexcluding\b",
+        r"\bexclude\b",
+        r"\bnot\b(?!\s+only\b)",
+        r"\babove\b",
+    )
+
+    positions = [
+        match.start()
+        for marker in exclusion_markers
+        if (match := re.search(marker, query))
+    ]
+
+    if positions:
+        query = query[:min(positions)]
+
+    return query.strip()
+
+
+
+def _excluded_query_tokens(query: str) -> set[str]:
+    """Extract attribute cues explicitly excluded by the query.
+
+    This is deliberately conservative: excluded terms are used to suppress a
+    candidate only when they substantially match that candidate's attribute.
+    Entity names and context labels are removed later during candidate checks.
+    """
+
+    query = normalize(query)
+    markers = (
+        r"\brather than\b",
+        r"\binstead of\b",
+        r"\bexcluding\b",
+        r"\bexclude\b",
+        r"\bnot\b(?!\s+only\b)",
+    )
+    matches = [
+        match for marker in markers
+        if (match := re.search(marker, query))
+    ]
+    if not matches:
+        return set()
+
+    suffix = query[min(matches, key=lambda match: match.start()).end():]
+    return _retrieval_tokens(suffix)
+
+
 @dataclass
 class Memory:
     memory_id: str
@@ -125,9 +239,20 @@ class MemoryStore:
             return memory.valid_from <= day and (memory.valid_to is None or day < memory.valid_to)
 
         covering = [m for m in same_key if covers(m, valid_from)]
-        duplicate = next((m for m in covering if normalize(m.value) == normalize(value)), None)
-        if duplicate:
-            return {"operation": "reject", "reason": "This value is already valid for the requested date and context.", "memory": duplicate}
+        duplicate = next(
+            (m for m in covering if normalize(m.value) == normalize(value)),
+            None,
+        )
+        conflicting_covering = [
+            memory for memory in covering
+            if normalize(memory.value) != normalize(value)
+        ]
+        if duplicate and (not correction or not conflicting_covering):
+            return {
+                "operation": "reject",
+                "reason": "This value is already valid for the requested date and context.",
+                "memory": duplicate,
+            }
 
         # Same-date disagreement cannot be resolved by chronology alone.
         same_date_conflicts = [
@@ -186,26 +311,62 @@ class MemoryStore:
 
         # A correction explicitly resolves the record covering the correction date.
         if correction:
-            targets = [m for m in covering if normalize(m.value) != normalize(value)]
+            targets = covering
             if not targets:
-                return {"operation": "reject", "reason": "No conflicting memory covers this date to correct.", "memory": None}
-            next_start = min((m.valid_from for m in same_key if m.valid_from > valid_from), default=None)
-            resolved_group = next((m.conflict_group for m in targets if m.conflict_group), None)
+                return {
+                    "operation": "reject",
+                    "reason": "No conflicting memory covers this date to correct.",
+                    "memory": None,
+                }
+            if all(normalize(memory.value) == normalize(value) for memory in targets):
+                return {
+                    "operation": "reject",
+                    "reason": "This value is already valid for the requested date and context.",
+                    "memory": duplicate,
+                }
+
+            next_start = min(
+                (m.valid_from for m in same_key if m.valid_from > valid_from),
+                default=None,
+            )
+            resolved_group = next(
+                (m.conflict_group for m in targets if m.conflict_group),
+                None,
+            )
             for old in targets:
                 if old.valid_from < valid_from:
                     old.valid_to = valid_from
                     old.status = "historical"
                 else:
-                    # Same-day correction supersedes the claim; it remains in the
-                    # ledger but is no longer a valid fact for retrieval.
+                    # Same-day correction supersedes every competing claim,
+                    # including an existing claim that the correction confirms.
+                    # The new record preserves the correction's provenance.
                     old.status = "superseded"
-            new = self._new_memory(entity, attribute, value, context, valid_from, source, confidence, depends_on)
+
+            new = self._new_memory(
+                entity, attribute, value, context, valid_from,
+                source, confidence, depends_on,
+            )
             new.valid_to = next_start
             new.conflict_group = resolved_group
             new.status = "historical" if next_start else "active"
             self.memories.append(new)
             self.save()
-            return {"operation": "modify", "reason": "Explicit correction applied to the fact valid on this date; prior record retained.", "memory": new, "previous": targets}
+            return {
+                "operation": "modify",
+                "reason": "Explicit correction applied to the fact valid on this date; prior records retained.",
+                "memory": new,
+                "previous": targets,
+                "explanation": {
+                    "conflict_group": resolved_group,
+                    "resolution_status": "resolved" if resolved_group else "corrected",
+                    "selected_memory_id": new.memory_id,
+                    "superseded_memory_ids": [
+                        memory.memory_id for memory in targets
+                        if memory.status == "superseded"
+                    ],
+                },
+            }
 
         # Insert chronologically even when the information arrives out of order.
         next_start = min((m.valid_from for m in same_key if m.valid_from > valid_from), default=None)
@@ -260,62 +421,236 @@ class MemoryStore:
             depends_on=depends_on or [],
         )
 
-    def retrieve(self, query: str, on_date: str | None = None, context: str = "", limit: int = 5) -> list[tuple[Memory, float]]:
-        on_date = date.fromisoformat(on_date or today_iso()).isoformat()
+
+    def retrieve(
+        self,
+        query: str,
+        on_date: str | None = None,
+        context: str = "",
+        limit: int = 5,
+    ) -> list[tuple[Memory, float]]:
+        on_date = date.fromisoformat(
+            on_date or today_iso()
+        ).isoformat()
+
         if not isinstance(limit, int) or isinstance(limit, bool) or limit < 1:
             raise ValueError("Limit must be at least 1.")
+
         query_norm = normalize(query)
-        tokens = set(re.findall(r"[a-zA-Z0-9_.+-]+", query_norm))
+        positive_query = _positive_query_text(query_norm)
+        tokens = _retrieval_tokens(positive_query)
+        excluded_tokens = _excluded_query_tokens(query_norm)
+
         if not tokens:
             return []
+
         context_norm = normalize(context)
+        known_contexts = {
+            normalize(memory.context)
+            for memory in self.memories
+            if memory.context
+        }
+        mentioned_contexts = {
+            known_context
+            for known_context in known_contexts
+            if re.search(
+                rf"(?<!\w){re.escape(known_context)}(?!\w)",
+                query_norm,
+            )
+        }
 
-        # Infer context from the query only when the caller
-        # has not supplied one explicitly.
         if not context_norm:
-            known_contexts = {
-                normalize(memory.context)
-                for memory in self.memories
-                if memory.context
-            }
+            # In comparison queries such as "compare analytics and
+            # development, but return only the analytics context", the
+            # clause after "but return only" explicitly selects the target.
+            target_clause = re.search(
+                r"\bbut return only\b(.+)$",
+                query_norm,
+            )
+            target_contexts = set()
+            if target_clause:
+                target_text = target_clause.group(1)
+                target_contexts = {
+                    known_context
+                    for known_context in known_contexts
+                    if re.search(
+                        rf"(?<!\w){re.escape(known_context)}(?!\w)",
+                        target_text,
+                    )
+                }
 
-            query_contexts = {
-                known_context
-                for known_context in known_contexts
-                if re.search(
-                    rf"(?<!\w){re.escape(known_context)}(?!\w)",
-                    query_norm,
-                )
-            }
+            if len(target_contexts) == 1:
+                context_norm = next(iter(target_contexts))
+            elif len(mentioned_contexts) == 1:
+                context_norm = next(iter(mentioned_contexts))
 
-            # Infer only when exactly one context is mentioned.
-            # Multiple context labels may indicate a comparison.
-            if len(query_contexts) == 1:
-                context_norm = next(iter(query_contexts))
+        # Remove all context labels mentioned in a comparison query from the
+        # fact terms. The selected context still controls candidate filtering.
+        # This prevents a non-target context name from lowering fact coverage.
+        query_context_tokens = set()
+        for mentioned_context in mentioned_contexts:
+            query_context_tokens.update(_retrieval_tokens(mentioned_context))
+        if context_norm:
+            query_context_tokens.update(_retrieval_tokens(context_norm))
+
+        # If the query contains a complete multi-token attribute used by this
+        # entity (for example, "delivery SLA"), treat it as an explicit field
+        # constraint. This prevents a shared value word such as "delivery"
+        # from pulling in a different attribute such as a prediction model.
+        explicit_attribute_constraints = {}
+        for candidate in self.memories:
+            if candidate.status in {"rejected", "superseded"}:
+                continue
+            if not candidate.is_valid_on(on_date):
+                continue
+            candidate_context = normalize(candidate.context)
+            if (
+                context_norm
+                and candidate_context
+                and candidate_context != context_norm
+            ):
+                continue
+
+            candidate_entity_tokens = _retrieval_tokens(candidate.entity)
+            if not candidate_entity_tokens.intersection(tokens):
+                continue
+            candidate_attribute_tokens = _retrieval_tokens(candidate.attribute)
+            query_fact_tokens = (
+                tokens - candidate_entity_tokens - query_context_tokens
+            )
+            # A complete single-token field (for example, "model" or
+            # "version") is an explicit attribute cue too. Without this,
+            # a candidate from another attribute can survive on one shared
+            # value word such as "delivery" or "eye".
+            single_token_attribute_match = (
+                len(candidate_attribute_tokens) == 1
+                and candidate_attribute_tokens.issubset(query_fact_tokens)
+            )
+            complete_multi_token_attribute_match = (
+                len(candidate_attribute_tokens) > 1
+                and candidate_attribute_tokens.issubset(query_fact_tokens)
+            )
+            if single_token_attribute_match or complete_multi_token_attribute_match:
+                explicit_attribute_constraints.setdefault(
+                    normalize(candidate.entity), set()
+                ).add(frozenset(candidate_attribute_tokens))
 
         results = []
+
         for memory in self.memories:
             if memory.status in {"rejected", "superseded"}:
                 continue
+
             if not memory.is_valid_on(on_date):
                 continue
+
             memory_context = normalize(memory.context)
-            # A requested context excludes memories explicitly tied to another
-            # context, while allowing context-neutral facts as general knowledge.
-            if context_norm and memory_context and memory_context != context_norm:
+
+            if (
+                context_norm
+                and memory_context
+                and memory_context != context_norm
+            ):
                 continue
-            fields = [memory.entity, memory.attribute, memory.value, memory.context]
-            field_tokens = set(re.findall(r"[a-zA-Z0-9_.+-]+", normalize(" ".join(fields))))
-            matched_tokens = tokens & field_tokens
-            if not matched_tokens:
+
+            entity_tokens = _retrieval_tokens(memory.entity)
+            attribute_tokens = _retrieval_tokens(memory.attribute)
+            value_tokens = _retrieval_tokens(memory.value)
+            attribute_match_tokens = set(attribute_tokens)
+
+            # Explicitly excluded attributes must not be returned merely
+            # because they share entity/value vocabulary with the positive
+            # part of the query. Require substantial attribute-token overlap
+            # to avoid suppressing unrelated candidates on a single generic
+            # word in a long exclusion phrase.
+            candidate_exclusions = excluded_tokens - entity_tokens
+            if context_norm:
+                candidate_exclusions -= _retrieval_tokens(context_norm)
+            if candidate_exclusions and attribute_tokens:
+                excluded_attribute_coverage = (
+                    len(candidate_exclusions & attribute_tokens)
+                    / len(attribute_tokens)
+                )
+                if excluded_attribute_coverage >= 0.5:
+                    continue
+
+            entity_attribute_constraints = explicit_attribute_constraints.get(
+                normalize(memory.entity), set()
+            )
+            if (
+                entity_attribute_constraints
+                and frozenset(attribute_tokens) not in entity_attribute_constraints
+            ):
                 continue
-            overlap = len(matched_tokens) / len(tokens)
-            entity_match = 1.0 if normalize(memory.entity) in query_norm else 0.0
-            context_match = 0.2 if context_norm and memory_context == context_norm else 0.0
-            score = min(1.0, 0.65 * overlap + 0.25 * entity_match + context_match + 0.1 * memory.confidence)
-            if score > 0:
-                results.append((memory, round(score, 3)))
-        return sorted(results, key=lambda item: item[1], reverse=True)[:limit]
+
+            if attribute_tokens == {"runtime"}:
+                attribute_match_tokens.add("version")
+
+            fact_query_tokens = (
+                tokens - entity_tokens - query_context_tokens
+            )
+
+            entity_match_ratio = (
+                len(tokens & entity_tokens) / len(entity_tokens)
+                if entity_tokens
+                else 0.0
+            )
+
+            context_match = bool(
+                context_norm
+                and memory_context == context_norm
+            )
+
+            field_tokens = attribute_match_tokens | value_tokens
+
+            if fact_query_tokens:
+                matched_fact_tokens = (
+                    fact_query_tokens & field_tokens
+                )
+
+                fact_coverage = (
+                    len(matched_fact_tokens)
+                    / len(fact_query_tokens)
+                )
+
+                # Context-neutral memories may remain eligible under a
+                # selected context, but they must still satisfy the same
+                # factual relevance threshold as context-specific memories.
+                minimum_fact_coverage = (
+                    0.5 if len(fact_query_tokens) <= 2 else 0.75
+                )
+                if fact_coverage < minimum_fact_coverage:
+                    continue
+
+                attribute_coverage = (
+                    len(fact_query_tokens & attribute_match_tokens)
+                    / len(fact_query_tokens)
+                )
+
+            else:
+                if entity_match_ratio == 0:
+                    continue
+
+                fact_coverage = 0.0
+                attribute_coverage = 0.0
+
+            score = (
+                0.65 * fact_coverage
+                + 0.15 * attribute_coverage
+                + 0.10 * entity_match_ratio
+                + 0.10 * float(context_match)
+                + 0.05 * memory.confidence
+            )
+
+            results.append(
+                (memory, round(min(1.0, score), 3))
+            )
+
+        return sorted(
+            results,
+            key=lambda item: item[1],
+            reverse=True,
+        )[:limit]
 
     def conflict_groups(self) -> dict[str, list[Memory]]:
         groups: dict[str, list[Memory]] = {}

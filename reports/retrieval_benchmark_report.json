@@ -1,0 +1,1691 @@
+{
+  "benchmark_name": "MemoryMesh 71-Case Retrieval Benchmark",
+  "benchmark_runner_version": 2,
+  "dataset_sha256": "756a522baf0ac091cef2862053b05758e2407fef17490e5b4eff3f1403fb98f9",
+  "total_fixtures": 22,
+  "total_queries": 71,
+  "k": 5,
+  "aggregate_metrics": {
+    "precision_at_k": 0.2360655737704918,
+    "recall_at_k": 1.0,
+    "mean_reciprocal_rank": 1.0,
+    "top1_accuracy": 1.0
+  },
+  "hard_negative_checks": {
+    "total_labels": 16,
+    "retrieved": 0,
+    "retrieval_rate": 0.0,
+    "queries_with_retrieved_hard_negative": 0
+  },
+  "empty_result_checks": {
+    "passed": 10,
+    "failed": 0,
+    "accuracy": 1.0
+  },
+  "by_scenario": {
+    "conflict_retrieval": {
+      "query_count": 10,
+      "ranking_query_count": 10,
+      "precision_at_k": 0.4,
+      "recall_at_k": 1.0,
+      "mean_reciprocal_rank": 1.0,
+      "top1_accuracy": 1.0,
+      "hard_negative_retrieval_rate": null,
+      "no_answer_passed": 0,
+      "no_answer_failed": 0
+    },
+    "context_aware_retrieval": {
+      "query_count": 10,
+      "ranking_query_count": 10,
+      "precision_at_k": 0.2,
+      "recall_at_k": 1.0,
+      "mean_reciprocal_rank": 1.0,
+      "top1_accuracy": 1.0,
+      "hard_negative_retrieval_rate": null,
+      "no_answer_passed": 0,
+      "no_answer_failed": 0
+    },
+    "correction_handling": {
+      "query_count": 10,
+      "ranking_query_count": 10,
+      "precision_at_k": 0.2,
+      "recall_at_k": 1.0,
+      "mean_reciprocal_rank": 1.0,
+      "top1_accuracy": 1.0,
+      "hard_negative_retrieval_rate": null,
+      "no_answer_passed": 0,
+      "no_answer_failed": 0
+    },
+    "no_answer_detection": {
+      "query_count": 10,
+      "ranking_query_count": 0,
+      "precision_at_k": null,
+      "recall_at_k": null,
+      "mean_reciprocal_rank": null,
+      "top1_accuracy": null,
+      "hard_negative_retrieval_rate": null,
+      "no_answer_passed": 10,
+      "no_answer_failed": 0
+    },
+    "ranking_with_distractors": {
+      "query_count": 21,
+      "ranking_query_count": 21,
+      "precision_at_k": 0.20952380952380953,
+      "recall_at_k": 1.0,
+      "mean_reciprocal_rank": 1.0,
+      "top1_accuracy": 1.0,
+      "hard_negative_retrieval_rate": 0.0,
+      "no_answer_passed": 0,
+      "no_answer_failed": 0
+    },
+    "temporal_retrieval": {
+      "query_count": 10,
+      "ranking_query_count": 10,
+      "precision_at_k": 0.2,
+      "recall_at_k": 1.0,
+      "mean_reciprocal_rank": 1.0,
+      "top1_accuracy": 1.0,
+      "hard_negative_retrieval_rate": null,
+      "no_answer_passed": 0,
+      "no_answer_failed": 0
+    }
+  },
+  "by_difficulty": {
+    "easy": {
+      "query_count": 12,
+      "ranking_query_count": 10,
+      "precision_at_k": 0.24000000000000002,
+      "recall_at_k": 1.0,
+      "mean_reciprocal_rank": 1.0,
+      "top1_accuracy": 1.0,
+      "hard_negative_retrieval_rate": 0.0,
+      "no_answer_passed": 2,
+      "no_answer_failed": 0
+    },
+    "extreme": {
+      "query_count": 13,
+      "ranking_query_count": 11,
+      "precision_at_k": 0.2545454545454546,
+      "recall_at_k": 1.0,
+      "mean_reciprocal_rank": 1.0,
+      "top1_accuracy": 1.0,
+      "hard_negative_retrieval_rate": 0.0,
+      "no_answer_passed": 2,
+      "no_answer_failed": 0
+    },
+    "hard": {
+      "query_count": 17,
+      "ranking_query_count": 15,
+      "precision_at_k": 0.22666666666666668,
+      "recall_at_k": 1.0,
+      "mean_reciprocal_rank": 1.0,
+      "top1_accuracy": 1.0,
+      "hard_negative_retrieval_rate": 0.0,
+      "no_answer_passed": 2,
+      "no_answer_failed": 0
+    },
+    "moderate": {
+      "query_count": 12,
+      "ranking_query_count": 10,
+      "precision_at_k": 0.24000000000000002,
+      "recall_at_k": 1.0,
+      "mean_reciprocal_rank": 1.0,
+      "top1_accuracy": 1.0,
+      "hard_negative_retrieval_rate": null,
+      "no_answer_passed": 2,
+      "no_answer_failed": 0
+    },
+    "very_hard": {
+      "query_count": 17,
+      "ranking_query_count": 15,
+      "precision_at_k": 0.22666666666666668,
+      "recall_at_k": 1.0,
+      "mean_reciprocal_rank": 1.0,
+      "top1_accuracy": 1.0,
+      "hard_negative_retrieval_rate": 0.0,
+      "no_answer_passed": 2,
+      "no_answer_failed": 0
+    }
+  },
+  "case_sensitivity": {
+    "tested": 71,
+    "passed": 71,
+    "mismatches": []
+  },
+  "cases": [
+    {
+      "id": "T-01",
+      "scenario": "temporal_retrieval",
+      "difficulty": "easy",
+      "query": "Server A runtime Python",
+      "relevant_keys": [
+        "server_a_python310"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "server_a_python310"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "T-02",
+      "scenario": "temporal_retrieval",
+      "difficulty": "easy",
+      "query": "SERVER A runtime PYTHON",
+      "relevant_keys": [
+        "server_a_python312"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "server_a_python312"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "T-03",
+      "scenario": "temporal_retrieval",
+      "difficulty": "moderate",
+      "query": "Which Python runtime did Server A use during 2025?",
+      "relevant_keys": [
+        "server_a_python310"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "server_a_python310"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "T-04",
+      "scenario": "temporal_retrieval",
+      "difficulty": "moderate",
+      "query": "What runtime is recorded for Server A after the 2026 update?",
+      "relevant_keys": [
+        "server_a_python312"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "server_a_python312"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "T-05",
+      "scenario": "temporal_retrieval",
+      "difficulty": "hard",
+      "query": "Historical Server A runtime before the 2026 change",
+      "relevant_keys": [
+        "server_a_python310"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "server_a_python310"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "T-06",
+      "scenario": "temporal_retrieval",
+      "difficulty": "hard",
+      "query": "server a RUNTIME python on the first day of 2026",
+      "relevant_keys": [
+        "server_a_python312"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "server_a_python312"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "T-07",
+      "scenario": "temporal_retrieval",
+      "difficulty": "very_hard",
+      "query": "SERVER A Python version valid at the end of December 2025",
+      "relevant_keys": [
+        "server_a_python310"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "server_a_python310"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "T-08",
+      "scenario": "temporal_retrieval",
+      "difficulty": "very_hard",
+      "query": "For server a, identify the runtime active several months after January 2026",
+      "relevant_keys": [
+        "server_a_python312"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "server_a_python312"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "T-09",
+      "scenario": "temporal_retrieval",
+      "difficulty": "extreme",
+      "query": "At the exact 2026-01-01 boundary, which Python runtime is valid on Server A?",
+      "relevant_keys": [
+        "server_a_python312"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "server_a_python312"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "T-10",
+      "scenario": "temporal_retrieval",
+      "difficulty": "extreme",
+      "query": "SERVER A runtime on 2025-12-31, immediately before the new 2026 interval",
+      "relevant_keys": [
+        "server_a_python310"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "server_a_python310"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "C-01",
+      "scenario": "conflict_retrieval",
+      "difficulty": "easy",
+      "query": "Database A version production",
+      "relevant_keys": [
+        "database_a_postgres14",
+        "database_a_postgres15"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "database_a_postgres14",
+        "database_a_postgres15"
+      ],
+      "metrics": {
+        "precision_at_k": 0.4,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "C-02",
+      "scenario": "conflict_retrieval",
+      "difficulty": "easy",
+      "query": "DATABASE A PostgreSQL version",
+      "relevant_keys": [
+        "database_a_postgres14",
+        "database_a_postgres15"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "database_a_postgres15",
+        "database_a_postgres14"
+      ],
+      "metrics": {
+        "precision_at_k": 0.4,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "C-03",
+      "scenario": "conflict_retrieval",
+      "difficulty": "moderate",
+      "query": "Which production versions are recorded for Database A?",
+      "relevant_keys": [
+        "database_a_postgres14",
+        "database_a_postgres15"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "database_a_postgres14",
+        "database_a_postgres15"
+      ],
+      "metrics": {
+        "precision_at_k": 0.4,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "C-04",
+      "scenario": "conflict_retrieval",
+      "difficulty": "moderate",
+      "query": "database a VERSION postgres 14 15",
+      "relevant_keys": [
+        "database_a_postgres14",
+        "database_a_postgres15"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "database_a_postgres15",
+        "database_a_postgres14"
+      ],
+      "metrics": {
+        "precision_at_k": 0.4,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "C-05",
+      "scenario": "conflict_retrieval",
+      "difficulty": "hard",
+      "query": "Compare the conflicting PostgreSQL version claims for Database A",
+      "relevant_keys": [
+        "database_a_postgres14",
+        "database_a_postgres15"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "database_a_postgres15",
+        "database_a_postgres14"
+      ],
+      "metrics": {
+        "precision_at_k": 0.4,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "C-06",
+      "scenario": "conflict_retrieval",
+      "difficulty": "hard",
+      "query": "DATABASE A production database version disagreement",
+      "relevant_keys": [
+        "database_a_postgres14",
+        "database_a_postgres15"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "database_a_postgres14",
+        "database_a_postgres15"
+      ],
+      "metrics": {
+        "precision_at_k": 0.4,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "C-07",
+      "scenario": "conflict_retrieval",
+      "difficulty": "very_hard",
+      "query": "Which PostgreSQL versions coexist for database a in production?",
+      "relevant_keys": [
+        "database_a_postgres14",
+        "database_a_postgres15"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "database_a_postgres15",
+        "database_a_postgres14"
+      ],
+      "metrics": {
+        "precision_at_k": 0.4,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "C-08",
+      "scenario": "conflict_retrieval",
+      "difficulty": "very_hard",
+      "query": "Database A production version claims as of June 2026",
+      "relevant_keys": [
+        "database_a_postgres14",
+        "database_a_postgres15"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "database_a_postgres14",
+        "database_a_postgres15"
+      ],
+      "metrics": {
+        "precision_at_k": 0.4,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "C-09",
+      "scenario": "conflict_retrieval",
+      "difficulty": "extreme",
+      "query": "For DATABASE A, preserve both same-date PostgreSQL production version claims",
+      "relevant_keys": [
+        "database_a_postgres14",
+        "database_a_postgres15"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "database_a_postgres15",
+        "database_a_postgres14"
+      ],
+      "metrics": {
+        "precision_at_k": 0.4,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "C-10",
+      "scenario": "conflict_retrieval",
+      "difficulty": "extreme",
+      "query": "Database A version conflict: identify every valid PostgreSQL claim at the 2026-01-01 boundary",
+      "relevant_keys": [
+        "database_a_postgres14",
+        "database_a_postgres15"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "database_a_postgres15",
+        "database_a_postgres14"
+      ],
+      "metrics": {
+        "precision_at_k": 0.4,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "R-01",
+      "scenario": "correction_handling",
+      "difficulty": "easy",
+      "query": "RetailIQ delivery SLA days",
+      "relevant_keys": [
+        "retailiq_sla_3days"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "retailiq_sla_3days"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "R-02",
+      "scenario": "correction_handling",
+      "difficulty": "easy",
+      "query": "API Gateway timeout seconds",
+      "relevant_keys": [
+        "api_gateway_timeout_20s"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "api_gateway_timeout_20s"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "R-03",
+      "scenario": "correction_handling",
+      "difficulty": "moderate",
+      "query": "What delivery window did RetailIQ use before the 2026 correction?",
+      "relevant_keys": [
+        "retailiq_sla_3days"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "retailiq_sla_3days"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "R-04",
+      "scenario": "correction_handling",
+      "difficulty": "moderate",
+      "query": "What is the corrected API Gateway timeout value?",
+      "relevant_keys": [
+        "api_gateway_timeout_20s"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "api_gateway_timeout_20s"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "R-05",
+      "scenario": "correction_handling",
+      "difficulty": "hard",
+      "query": "RETAILIQ delivery SLA on the first day of 2026",
+      "relevant_keys": [
+        "retailiq_sla_2days"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "retailiq_sla_2days"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "R-06",
+      "scenario": "correction_handling",
+      "difficulty": "hard",
+      "query": "API GATEWAY timeout configuration at its correction date",
+      "relevant_keys": [
+        "api_gateway_timeout_20s"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "api_gateway_timeout_20s"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "R-07",
+      "scenario": "correction_handling",
+      "difficulty": "very_hard",
+      "query": "RetailIQ delivery window immediately before the new SLA became valid",
+      "relevant_keys": [
+        "retailiq_sla_3days"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "retailiq_sla_3days"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "R-08",
+      "scenario": "correction_handling",
+      "difficulty": "very_hard",
+      "query": "api gateway timeout after same-day correction; exclude the superseded claim",
+      "relevant_keys": [
+        "api_gateway_timeout_20s"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "api_gateway_timeout_20s"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "R-09",
+      "scenario": "correction_handling",
+      "difficulty": "extreme",
+      "query": "At the exact correction boundary, which RetailIQ delivery SLA is currently valid?",
+      "relevant_keys": [
+        "retailiq_sla_2days"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "retailiq_sla_2days"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "R-10",
+      "scenario": "correction_handling",
+      "difficulty": "extreme",
+      "query": "API Gateway timeout: return the surviving claim, not the same-date superseded value",
+      "relevant_keys": [
+        "api_gateway_timeout_20s"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "api_gateway_timeout_20s"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "X-01",
+      "scenario": "context_aware_retrieval",
+      "difficulty": "easy",
+      "query": "Project Orion analytics dashboard status",
+      "relevant_keys": [
+        "project_orion_analytics"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "project_orion_analytics"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "X-02",
+      "scenario": "context_aware_retrieval",
+      "difficulty": "easy",
+      "query": "Project Orion development dashboard status",
+      "relevant_keys": [
+        "project_orion_development"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "project_orion_development"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "X-03",
+      "scenario": "context_aware_retrieval",
+      "difficulty": "moderate",
+      "query": "PROJECT ORION analytics status dashboard",
+      "relevant_keys": [
+        "project_orion_analytics"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "project_orion_analytics"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "X-04",
+      "scenario": "context_aware_retrieval",
+      "difficulty": "moderate",
+      "query": "project orion DEVELOPMENT status dashboard",
+      "relevant_keys": [
+        "project_orion_development"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "project_orion_development"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "X-05",
+      "scenario": "context_aware_retrieval",
+      "difficulty": "hard",
+      "query": "Project Orion dashboard status",
+      "relevant_keys": [
+        "project_orion_analytics"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "project_orion_analytics"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "X-06",
+      "scenario": "context_aware_retrieval",
+      "difficulty": "hard",
+      "query": "Project Orion dashboard status",
+      "relevant_keys": [
+        "project_orion_development"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "project_orion_development"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "X-07",
+      "scenario": "context_aware_retrieval",
+      "difficulty": "very_hard",
+      "query": "Which analytics workstream status is recorded for Project Orion?",
+      "relevant_keys": [
+        "project_orion_analytics"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "project_orion_analytics"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "X-08",
+      "scenario": "context_aware_retrieval",
+      "difficulty": "very_hard",
+      "query": "Which development workstream status is recorded for Project Orion?",
+      "relevant_keys": [
+        "project_orion_development"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "project_orion_development"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "X-09",
+      "scenario": "context_aware_retrieval",
+      "difficulty": "extreme",
+      "query": "Compare Project Orion analytics and development dashboard status, but return only the analytics context",
+      "relevant_keys": [
+        "project_orion_analytics"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "project_orion_analytics"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "X-10",
+      "scenario": "context_aware_retrieval",
+      "difficulty": "extreme",
+      "query": "Compare Project Orion development and analytics dashboard status, but return only the development context",
+      "relevant_keys": [
+        "project_orion_development"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "project_orion_development"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "N-01",
+      "scenario": "no_answer_detection",
+      "difficulty": "easy",
+      "query": "chlorophyll photosynthesis stomata",
+      "relevant_keys": [],
+      "hard_negative_keys": [],
+      "retrieved_keys": [],
+      "metrics": null,
+      "top1_correct": null,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "NO_ANSWER_PASS"
+    },
+    {
+      "id": "N-02",
+      "scenario": "no_answer_detection",
+      "difficulty": "easy",
+      "query": "medieval pottery archaeology kiln",
+      "relevant_keys": [],
+      "hard_negative_keys": [],
+      "retrieved_keys": [],
+      "metrics": null,
+      "top1_correct": null,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "NO_ANSWER_PASS"
+    },
+    {
+      "id": "N-03",
+      "scenario": "no_answer_detection",
+      "difficulty": "moderate",
+      "query": "coral reef plankton biodiversity",
+      "relevant_keys": [],
+      "hard_negative_keys": [],
+      "retrieved_keys": [],
+      "metrics": null,
+      "top1_correct": null,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "NO_ANSWER_PASS"
+    },
+    {
+      "id": "N-04",
+      "scenario": "no_answer_detection",
+      "difficulty": "moderate",
+      "query": "lunar crater regolith geology",
+      "relevant_keys": [],
+      "hard_negative_keys": [],
+      "retrieved_keys": [],
+      "metrics": null,
+      "top1_correct": null,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "NO_ANSWER_PASS"
+    },
+    {
+      "id": "N-05",
+      "scenario": "no_answer_detection",
+      "difficulty": "hard",
+      "query": "RetailIQ lunar crater mineralogy",
+      "relevant_keys": [],
+      "hard_negative_keys": [],
+      "retrieved_keys": [],
+      "metrics": null,
+      "top1_correct": null,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "NO_ANSWER_PASS"
+    },
+    {
+      "id": "N-06",
+      "scenario": "no_answer_detection",
+      "difficulty": "hard",
+      "query": "Database A medieval pottery kiln",
+      "relevant_keys": [],
+      "hard_negative_keys": [],
+      "retrieved_keys": [],
+      "metrics": null,
+      "top1_correct": null,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "NO_ANSWER_PASS"
+    },
+    {
+      "id": "N-07",
+      "scenario": "no_answer_detection",
+      "difficulty": "very_hard",
+      "query": "Project Orion quantum entanglement photon",
+      "relevant_keys": [],
+      "hard_negative_keys": [],
+      "retrieved_keys": [],
+      "metrics": null,
+      "top1_correct": null,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "NO_ANSWER_PASS"
+    },
+    {
+      "id": "N-08",
+      "scenario": "no_answer_detection",
+      "difficulty": "very_hard",
+      "query": "Cloud Backup coral reef biodiversity",
+      "relevant_keys": [],
+      "hard_negative_keys": [],
+      "retrieved_keys": [],
+      "metrics": null,
+      "top1_correct": null,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "NO_ANSWER_PASS"
+    },
+    {
+      "id": "N-09",
+      "scenario": "no_answer_detection",
+      "difficulty": "extreme",
+      "query": "RetailIQ delivery SLA chlorophyll photosynthesis",
+      "relevant_keys": [],
+      "hard_negative_keys": [],
+      "retrieved_keys": [],
+      "metrics": null,
+      "top1_correct": null,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "NO_ANSWER_PASS"
+    },
+    {
+      "id": "N-10",
+      "scenario": "no_answer_detection",
+      "difficulty": "extreme",
+      "query": "Server A Python runtime ornithology taxonomy",
+      "relevant_keys": [],
+      "hard_negative_keys": [],
+      "retrieved_keys": [],
+      "metrics": null,
+      "top1_correct": null,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "NO_ANSWER_PASS"
+    },
+    {
+      "id": "K-01",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "easy",
+      "query": "RetailIQ late delivery prediction model",
+      "relevant_keys": [
+        "retailiq_late_delivery_prediction"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "retailiq_late_delivery_prediction"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "K-02",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "easy",
+      "query": "Driver Drowsiness eye closure detection",
+      "relevant_keys": [
+        "driver_drowsiness_eye_state"
+      ],
+      "hard_negative_keys": [
+        "driver_drowsiness_eye_monitoring_distractor"
+      ],
+      "retrieved_keys": [
+        "driver_drowsiness_eye_state"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": 0.0,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "K-03",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "moderate",
+      "query": "RETAILIQ delivery risk prediction logistic regression",
+      "relevant_keys": [
+        "retailiq_late_delivery_prediction"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "retailiq_late_delivery_prediction"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "K-04",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "moderate",
+      "query": "Driver Drowsiness eye state classification model",
+      "relevant_keys": [
+        "driver_drowsiness_eye_state"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "driver_drowsiness_eye_state"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "K-05",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "hard",
+      "query": "RetailIQ model for predicting late deliveries, not sales dashboard analytics",
+      "relevant_keys": [
+        "retailiq_late_delivery_prediction"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "retailiq_late_delivery_prediction"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "K-06",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "hard",
+      "query": "Driver Drowsiness eye closure classification rather than blink count tracking",
+      "relevant_keys": [
+        "driver_drowsiness_eye_state"
+      ],
+      "hard_negative_keys": [
+        "driver_drowsiness_eye_monitoring_distractor"
+      ],
+      "retrieved_keys": [
+        "driver_drowsiness_eye_state"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": 0.0,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "K-07",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "very_hard",
+      "query": "Which RetailIQ analytics model specifically predicts late delivery outcomes?",
+      "relevant_keys": [
+        "retailiq_late_delivery_prediction"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "retailiq_late_delivery_prediction"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "K-08",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "very_hard",
+      "query": "Which Driver Drowsiness computer vision record describes eye closure detection?",
+      "relevant_keys": [
+        "driver_drowsiness_eye_state"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "driver_drowsiness_eye_state"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "K-09",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "extreme",
+      "query": "RetailIQ late delivery prediction logistic regression model; rank it above sales dashboard and customer segmentation records",
+      "relevant_keys": [
+        "retailiq_late_delivery_prediction"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "retailiq_late_delivery_prediction"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "K-10",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "extreme",
+      "query": "Cloud Backup AES 256 encryption setting, not its nightly schedule or object storage retention",
+      "relevant_keys": [
+        "cloud_backup_encryption"
+      ],
+      "hard_negative_keys": [],
+      "retrieved_keys": [
+        "cloud_backup_encryption"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": null,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "K-11",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "hard",
+      "query": "RetailIQ delivery model",
+      "relevant_keys": [
+        "retailiq_late_delivery_prediction"
+      ],
+      "hard_negative_keys": [
+        "retailiq_delivery_dashboard_distractor"
+      ],
+      "retrieved_keys": [
+        "retailiq_late_delivery_prediction"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": 0.0,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "K-12",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "very_hard",
+      "query": "Driver Drowsiness eye closure model",
+      "relevant_keys": [
+        "driver_drowsiness_eye_state"
+      ],
+      "hard_negative_keys": [
+        "driver_drowsiness_eye_monitoring_distractor"
+      ],
+      "retrieved_keys": [
+        "driver_drowsiness_eye_state"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": 0.0,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "K-13",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "hard",
+      "query": "RetailIQ delivery prediction model",
+      "relevant_keys": [
+        "retailiq_late_delivery_prediction"
+      ],
+      "hard_negative_keys": [
+        "retailiq_delivery_dashboard_distractor"
+      ],
+      "retrieved_keys": [
+        "retailiq_late_delivery_prediction"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": 0.0,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "K-14",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "very_hard",
+      "query": "RetailIQ dashboard for delivery performance",
+      "relevant_keys": [
+        "retailiq_delivery_dashboard_distractor"
+      ],
+      "hard_negative_keys": [
+        "retailiq_late_delivery_prediction"
+      ],
+      "retrieved_keys": [
+        "retailiq_delivery_dashboard_distractor"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": 0.0,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "K-15",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "hard",
+      "query": "Driver Drowsiness eye closure detection model",
+      "relevant_keys": [
+        "driver_drowsiness_eye_state"
+      ],
+      "hard_negative_keys": [
+        "driver_drowsiness_eye_monitoring_distractor"
+      ],
+      "retrieved_keys": [
+        "driver_drowsiness_eye_state"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": 0.0,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "K-16",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "very_hard",
+      "query": "Driver Drowsiness eye closure classification rather than blink count tracking",
+      "relevant_keys": [
+        "driver_drowsiness_eye_state"
+      ],
+      "hard_negative_keys": [
+        "driver_drowsiness_eye_monitoring_distractor"
+      ],
+      "retrieved_keys": [
+        "driver_drowsiness_eye_state"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": 0.0,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "K-17",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "hard",
+      "query": "Cloud Backup AES 256 encryption setting",
+      "relevant_keys": [
+        "cloud_backup_encryption"
+      ],
+      "hard_negative_keys": [
+        "cloud_backup_schedule",
+        "cloud_backup_storage"
+      ],
+      "retrieved_keys": [
+        "cloud_backup_encryption"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": 0.0,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "K-18",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "hard",
+      "query": "Cloud Backup nightly backup schedule",
+      "relevant_keys": [
+        "cloud_backup_schedule"
+      ],
+      "hard_negative_keys": [
+        "cloud_backup_encryption",
+        "cloud_backup_storage"
+      ],
+      "retrieved_keys": [
+        "cloud_backup_schedule"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": 0.0,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "K-19",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "very_hard",
+      "query": "Database A backup retention days",
+      "relevant_keys": [
+        "database_a_backup_retention"
+      ],
+      "hard_negative_keys": [
+        "database_a_postgres14",
+        "database_a_postgres15"
+      ],
+      "retrieved_keys": [
+        "database_a_backup_retention"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": 0.0,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "K-20",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "extreme",
+      "query": "Database A PostgreSQL version not backup retention",
+      "relevant_keys": [
+        "database_a_postgres14",
+        "database_a_postgres15"
+      ],
+      "hard_negative_keys": [
+        "database_a_backup_retention"
+      ],
+      "retrieved_keys": [
+        "database_a_postgres15",
+        "database_a_postgres14"
+      ],
+      "metrics": {
+        "precision_at_k": 0.4,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": 0.0,
+      "status": "RANKING_EVALUATED"
+    },
+    {
+      "id": "K-21",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "very_hard",
+      "query": "RetailIQ delivery prediction rather than dashboard",
+      "relevant_keys": [
+        "retailiq_late_delivery_prediction"
+      ],
+      "hard_negative_keys": [
+        "retailiq_delivery_dashboard_distractor"
+      ],
+      "retrieved_keys": [
+        "retailiq_late_delivery_prediction",
+        "retailiq_sla_2days"
+      ],
+      "metrics": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "mean_reciprocal_rank": 1.0
+      },
+      "top1_correct": true,
+      "hard_negative_hits": 0,
+      "hard_negative_retrieval_rate": 0.0,
+      "status": "RANKING_EVALUATED"
+    }
+  ]
+}

@@ -1,0 +1,1212 @@
+{
+  "schema_version": "1.0",
+  "benchmark_name": "MemoryMesh 71-Case Retrieval Benchmark",
+  "description": "Deterministic fixtures and labeled queries covering temporal, conflict, correction, context, no-answer, and ranking scenarios. Hard negatives are explicitly labeled competing records that should not appear in the retrieved top-k for the paired query.",
+  "default_k": 5,
+  "difficulty_levels": [
+    "easy",
+    "moderate",
+    "hard",
+    "very_hard",
+    "extreme"
+  ],
+  "scenarios": [
+    "temporal_retrieval",
+    "conflict_retrieval",
+    "correction_handling",
+    "context_aware_retrieval",
+    "no_answer_detection",
+    "ranking_with_distractors"
+  ],
+  "memory_fixtures": [
+    {
+      "key": "server_a_python310",
+      "operation": "add",
+      "entity": "Server A",
+      "attribute": "runtime",
+      "value": "Python 3.10",
+      "context": "infrastructure",
+      "valid_from": "2025-01-01",
+      "source": "Infrastructure inventory",
+      "confidence": 0.9
+    },
+    {
+      "key": "server_a_python312",
+      "operation": "add",
+      "entity": "Server A",
+      "attribute": "runtime",
+      "value": "Python 3.12",
+      "context": "infrastructure",
+      "valid_from": "2026-01-01",
+      "source": "Migration record",
+      "confidence": 0.95
+    },
+    {
+      "key": "database_a_postgres14",
+      "operation": "add",
+      "entity": "Database A",
+      "attribute": "version",
+      "value": "PostgreSQL 14",
+      "context": "production",
+      "valid_from": "2026-01-01",
+      "source": "Deployment record",
+      "confidence": 0.9
+    },
+    {
+      "key": "database_a_postgres15",
+      "operation": "add",
+      "entity": "Database A",
+      "attribute": "version",
+      "value": "PostgreSQL 15",
+      "context": "production",
+      "valid_from": "2026-01-01",
+      "source": "Migration record",
+      "confidence": 0.95
+    },
+    {
+      "key": "database_a_backup_retention",
+      "operation": "add",
+      "entity": "Database A",
+      "attribute": "backup",
+      "value": "Backup retention 30 days",
+      "context": "production",
+      "valid_from": "2026-01-01",
+      "source": "Operations record",
+      "confidence": 0.85
+    },
+    {
+      "key": "retailiq_sla_3days",
+      "operation": "add",
+      "entity": "RetailIQ",
+      "attribute": "delivery_sla",
+      "value": "Delivery window 3 days",
+      "context": "operations",
+      "valid_from": "2025-01-01",
+      "source": "Service policy",
+      "confidence": 0.9
+    },
+    {
+      "key": "retailiq_sla_2days",
+      "operation": "add",
+      "entity": "RetailIQ",
+      "attribute": "delivery_sla",
+      "value": "Delivery window 2 days",
+      "context": "operations",
+      "valid_from": "2026-01-01",
+      "source": "Corrected service policy",
+      "confidence": 0.98,
+      "correction": true
+    },
+    {
+      "key": "api_gateway_timeout_30s",
+      "operation": "add",
+      "entity": "API Gateway",
+      "attribute": "timeout",
+      "value": "Timeout 30 seconds",
+      "context": "production",
+      "valid_from": "2026-03-01",
+      "source": "Gateway configuration",
+      "confidence": 0.88
+    },
+    {
+      "key": "api_gateway_timeout_20s",
+      "operation": "add",
+      "entity": "API Gateway",
+      "attribute": "timeout",
+      "value": "Timeout 20 seconds",
+      "context": "production",
+      "valid_from": "2026-03-01",
+      "source": "Corrected gateway configuration",
+      "confidence": 0.97,
+      "correction": true
+    },
+    {
+      "key": "project_orion_analytics",
+      "operation": "add",
+      "entity": "Project Orion",
+      "attribute": "status",
+      "value": "Analytics dashboard completed",
+      "context": "analytics",
+      "valid_from": "2026-01-01",
+      "source": "Analytics team update",
+      "confidence": 0.94
+    },
+    {
+      "key": "project_orion_development",
+      "operation": "add",
+      "entity": "Project Orion",
+      "attribute": "status",
+      "value": "Development dashboard pending",
+      "context": "development",
+      "valid_from": "2026-01-01",
+      "source": "Development team update",
+      "confidence": 0.91
+    },
+    {
+      "key": "retailiq_late_delivery_prediction",
+      "operation": "add",
+      "entity": "RetailIQ",
+      "attribute": "model",
+      "value": "Late delivery prediction logistic regression",
+      "context": "analytics",
+      "valid_from": "2026-01-01",
+      "source": "Model evaluation report",
+      "confidence": 0.96
+    },
+    {
+      "key": "retailiq_sales_dashboard",
+      "operation": "add",
+      "entity": "RetailIQ",
+      "attribute": "dashboard",
+      "value": "Sales customer dashboard revenue analytics",
+      "context": "analytics",
+      "valid_from": "2026-01-01",
+      "source": "Dashboard specification",
+      "confidence": 0.88
+    },
+    {
+      "key": "retailiq_customer_segmentation",
+      "operation": "add",
+      "entity": "RetailIQ",
+      "attribute": "analysis",
+      "value": "Customer segmentation revenue analytics",
+      "context": "analytics",
+      "valid_from": "2026-01-01",
+      "source": "Customer analysis",
+      "confidence": 0.87
+    },
+    {
+      "key": "driver_drowsiness_eye_state",
+      "operation": "add",
+      "entity": "Driver Drowsiness",
+      "attribute": "model",
+      "value": "Eye closure detection classification",
+      "context": "computer vision",
+      "valid_from": "2026-01-01",
+      "source": "Model evaluation",
+      "confidence": 0.97
+    },
+    {
+      "key": "driver_drowsiness_blink_count",
+      "operation": "add",
+      "entity": "Driver Drowsiness",
+      "attribute": "metric",
+      "value": "Blink count tracking",
+      "context": "computer vision",
+      "valid_from": "2026-01-01",
+      "source": "Monitoring specification",
+      "confidence": 0.9
+    },
+    {
+      "key": "driver_drowsiness_alert",
+      "operation": "add",
+      "entity": "Driver Drowsiness",
+      "attribute": "alert",
+      "value": "Drowsiness warning threshold",
+      "context": "computer vision",
+      "valid_from": "2026-01-01",
+      "source": "Safety specification",
+      "confidence": 0.92
+    },
+    {
+      "key": "cloud_backup_encryption",
+      "operation": "add",
+      "entity": "Cloud Backup",
+      "attribute": "encryption",
+      "value": "AES 256 encryption enabled",
+      "context": "infrastructure",
+      "valid_from": "2026-01-01",
+      "source": "Security audit",
+      "confidence": 0.98
+    },
+    {
+      "key": "cloud_backup_schedule",
+      "operation": "add",
+      "entity": "Cloud Backup",
+      "attribute": "schedule",
+      "value": "Nightly backup at 02:00",
+      "context": "infrastructure",
+      "valid_from": "2026-01-01",
+      "source": "Operations schedule",
+      "confidence": 0.9
+    },
+    {
+      "key": "cloud_backup_storage",
+      "operation": "add",
+      "entity": "Cloud Backup",
+      "attribute": "storage",
+      "value": "Object storage retention 30 days",
+      "context": "infrastructure",
+      "valid_from": "2026-01-01",
+      "source": "Storage policy",
+      "confidence": 0.89
+    },
+    {
+      "key": "retailiq_delivery_dashboard_distractor",
+      "operation": "add",
+      "entity": "RetailIQ",
+      "attribute": "dashboard",
+      "value": "Delivery performance dashboard",
+      "context": "analytics",
+      "valid_from": "2026-01-01",
+      "source": "Benchmark hard-negative fixture",
+      "confidence": 0.9
+    },
+    {
+      "key": "driver_drowsiness_eye_monitoring_distractor",
+      "operation": "add",
+      "entity": "Driver Drowsiness",
+      "attribute": "metric",
+      "value": "Eye closure blink monitoring",
+      "context": "computer vision",
+      "valid_from": "2026-01-01",
+      "source": "Benchmark hard-negative fixture",
+      "confidence": 0.9
+    }
+  ],
+  "cases": [
+    {
+      "id": "T-01",
+      "scenario": "temporal_retrieval",
+      "difficulty": "easy",
+      "query": "Server A runtime Python",
+      "on_date": "2025-06-01",
+      "context": "",
+      "relevant_keys": [
+        "server_a_python310"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "T-02",
+      "scenario": "temporal_retrieval",
+      "difficulty": "easy",
+      "query": "SERVER A runtime PYTHON",
+      "on_date": "2026-06-01",
+      "context": "",
+      "relevant_keys": [
+        "server_a_python312"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "T-03",
+      "scenario": "temporal_retrieval",
+      "difficulty": "moderate",
+      "query": "Which Python runtime did Server A use during 2025?",
+      "on_date": "2025-08-01",
+      "context": "",
+      "relevant_keys": [
+        "server_a_python310"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "T-04",
+      "scenario": "temporal_retrieval",
+      "difficulty": "moderate",
+      "query": "What runtime is recorded for Server A after the 2026 update?",
+      "on_date": "2026-04-01",
+      "context": "",
+      "relevant_keys": [
+        "server_a_python312"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "T-05",
+      "scenario": "temporal_retrieval",
+      "difficulty": "hard",
+      "query": "Historical Server A runtime before the 2026 change",
+      "on_date": "2025-12-31",
+      "context": "",
+      "relevant_keys": [
+        "server_a_python310"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "T-06",
+      "scenario": "temporal_retrieval",
+      "difficulty": "hard",
+      "query": "server a RUNTIME python on the first day of 2026",
+      "on_date": "2026-01-01",
+      "context": "",
+      "relevant_keys": [
+        "server_a_python312"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "T-07",
+      "scenario": "temporal_retrieval",
+      "difficulty": "very_hard",
+      "query": "SERVER A Python version valid at the end of December 2025",
+      "on_date": "2025-12-31",
+      "context": "",
+      "relevant_keys": [
+        "server_a_python310"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "T-08",
+      "scenario": "temporal_retrieval",
+      "difficulty": "very_hard",
+      "query": "For server a, identify the runtime active several months after January 2026",
+      "on_date": "2026-06-01",
+      "context": "",
+      "relevant_keys": [
+        "server_a_python312"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "T-09",
+      "scenario": "temporal_retrieval",
+      "difficulty": "extreme",
+      "query": "At the exact 2026-01-01 boundary, which Python runtime is valid on Server A?",
+      "on_date": "2026-01-01",
+      "context": "",
+      "relevant_keys": [
+        "server_a_python312"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "T-10",
+      "scenario": "temporal_retrieval",
+      "difficulty": "extreme",
+      "query": "SERVER A runtime on 2025-12-31, immediately before the new 2026 interval",
+      "on_date": "2025-12-31",
+      "context": "",
+      "relevant_keys": [
+        "server_a_python310"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "C-01",
+      "scenario": "conflict_retrieval",
+      "difficulty": "easy",
+      "query": "Database A version production",
+      "on_date": "2026-06-01",
+      "context": "production",
+      "relevant_keys": [
+        "database_a_postgres14",
+        "database_a_postgres15"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "C-02",
+      "scenario": "conflict_retrieval",
+      "difficulty": "easy",
+      "query": "DATABASE A PostgreSQL version",
+      "on_date": "2026-06-01",
+      "context": "production",
+      "relevant_keys": [
+        "database_a_postgres14",
+        "database_a_postgres15"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "C-03",
+      "scenario": "conflict_retrieval",
+      "difficulty": "moderate",
+      "query": "Which production versions are recorded for Database A?",
+      "on_date": "2026-06-01",
+      "context": "production",
+      "relevant_keys": [
+        "database_a_postgres14",
+        "database_a_postgres15"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "C-04",
+      "scenario": "conflict_retrieval",
+      "difficulty": "moderate",
+      "query": "database a VERSION postgres 14 15",
+      "on_date": "2026-06-01",
+      "context": "production",
+      "relevant_keys": [
+        "database_a_postgres14",
+        "database_a_postgres15"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "C-05",
+      "scenario": "conflict_retrieval",
+      "difficulty": "hard",
+      "query": "Compare the conflicting PostgreSQL version claims for Database A",
+      "on_date": "2026-06-01",
+      "context": "production",
+      "relevant_keys": [
+        "database_a_postgres14",
+        "database_a_postgres15"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "C-06",
+      "scenario": "conflict_retrieval",
+      "difficulty": "hard",
+      "query": "DATABASE A production database version disagreement",
+      "on_date": "2026-06-01",
+      "context": "production",
+      "relevant_keys": [
+        "database_a_postgres14",
+        "database_a_postgres15"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "C-07",
+      "scenario": "conflict_retrieval",
+      "difficulty": "very_hard",
+      "query": "Which PostgreSQL versions coexist for database a in production?",
+      "on_date": "2026-06-01",
+      "context": "production",
+      "relevant_keys": [
+        "database_a_postgres14",
+        "database_a_postgres15"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "C-08",
+      "scenario": "conflict_retrieval",
+      "difficulty": "very_hard",
+      "query": "Database A production version claims as of June 2026",
+      "on_date": "2026-06-01",
+      "context": "production",
+      "relevant_keys": [
+        "database_a_postgres14",
+        "database_a_postgres15"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "C-09",
+      "scenario": "conflict_retrieval",
+      "difficulty": "extreme",
+      "query": "For DATABASE A, preserve both same-date PostgreSQL production version claims",
+      "on_date": "2026-06-01",
+      "context": "production",
+      "relevant_keys": [
+        "database_a_postgres14",
+        "database_a_postgres15"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "C-10",
+      "scenario": "conflict_retrieval",
+      "difficulty": "extreme",
+      "query": "Database A version conflict: identify every valid PostgreSQL claim at the 2026-01-01 boundary",
+      "on_date": "2026-01-01",
+      "context": "production",
+      "relevant_keys": [
+        "database_a_postgres14",
+        "database_a_postgres15"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "R-01",
+      "scenario": "correction_handling",
+      "difficulty": "easy",
+      "query": "RetailIQ delivery SLA days",
+      "on_date": "2025-06-01",
+      "context": "",
+      "relevant_keys": [
+        "retailiq_sla_3days"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "R-02",
+      "scenario": "correction_handling",
+      "difficulty": "easy",
+      "query": "API Gateway timeout seconds",
+      "on_date": "2026-04-01",
+      "context": "",
+      "relevant_keys": [
+        "api_gateway_timeout_20s"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "R-03",
+      "scenario": "correction_handling",
+      "difficulty": "moderate",
+      "query": "What delivery window did RetailIQ use before the 2026 correction?",
+      "on_date": "2025-12-31",
+      "context": "",
+      "relevant_keys": [
+        "retailiq_sla_3days"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "R-04",
+      "scenario": "correction_handling",
+      "difficulty": "moderate",
+      "query": "What is the corrected API Gateway timeout value?",
+      "on_date": "2026-03-02",
+      "context": "",
+      "relevant_keys": [
+        "api_gateway_timeout_20s"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "R-05",
+      "scenario": "correction_handling",
+      "difficulty": "hard",
+      "query": "RETAILIQ delivery SLA on the first day of 2026",
+      "on_date": "2026-01-01",
+      "context": "",
+      "relevant_keys": [
+        "retailiq_sla_2days"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "R-06",
+      "scenario": "correction_handling",
+      "difficulty": "hard",
+      "query": "API GATEWAY timeout configuration at its correction date",
+      "on_date": "2026-03-01",
+      "context": "",
+      "relevant_keys": [
+        "api_gateway_timeout_20s"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "R-07",
+      "scenario": "correction_handling",
+      "difficulty": "very_hard",
+      "query": "RetailIQ delivery window immediately before the new SLA became valid",
+      "on_date": "2025-12-31",
+      "context": "",
+      "relevant_keys": [
+        "retailiq_sla_3days"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "R-08",
+      "scenario": "correction_handling",
+      "difficulty": "very_hard",
+      "query": "api gateway timeout after same-day correction; exclude the superseded claim",
+      "on_date": "2026-03-01",
+      "context": "",
+      "relevant_keys": [
+        "api_gateway_timeout_20s"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "R-09",
+      "scenario": "correction_handling",
+      "difficulty": "extreme",
+      "query": "At the exact correction boundary, which RetailIQ delivery SLA is currently valid?",
+      "on_date": "2026-01-01",
+      "context": "",
+      "relevant_keys": [
+        "retailiq_sla_2days"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "R-10",
+      "scenario": "correction_handling",
+      "difficulty": "extreme",
+      "query": "API Gateway timeout: return the surviving claim, not the same-date superseded value",
+      "on_date": "2026-03-01",
+      "context": "",
+      "relevant_keys": [
+        "api_gateway_timeout_20s"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "X-01",
+      "scenario": "context_aware_retrieval",
+      "difficulty": "easy",
+      "query": "Project Orion analytics dashboard status",
+      "on_date": "2026-06-01",
+      "context": "analytics",
+      "relevant_keys": [
+        "project_orion_analytics"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "X-02",
+      "scenario": "context_aware_retrieval",
+      "difficulty": "easy",
+      "query": "Project Orion development dashboard status",
+      "on_date": "2026-06-01",
+      "context": "development",
+      "relevant_keys": [
+        "project_orion_development"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "X-03",
+      "scenario": "context_aware_retrieval",
+      "difficulty": "moderate",
+      "query": "PROJECT ORION analytics status dashboard",
+      "on_date": "2026-06-01",
+      "context": "",
+      "relevant_keys": [
+        "project_orion_analytics"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "X-04",
+      "scenario": "context_aware_retrieval",
+      "difficulty": "moderate",
+      "query": "project orion DEVELOPMENT status dashboard",
+      "on_date": "2026-06-01",
+      "context": "",
+      "relevant_keys": [
+        "project_orion_development"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "X-05",
+      "scenario": "context_aware_retrieval",
+      "difficulty": "hard",
+      "query": "Project Orion dashboard status",
+      "on_date": "2026-06-01",
+      "context": "analytics",
+      "relevant_keys": [
+        "project_orion_analytics"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "X-06",
+      "scenario": "context_aware_retrieval",
+      "difficulty": "hard",
+      "query": "Project Orion dashboard status",
+      "on_date": "2026-06-01",
+      "context": "development",
+      "relevant_keys": [
+        "project_orion_development"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "X-07",
+      "scenario": "context_aware_retrieval",
+      "difficulty": "very_hard",
+      "query": "Which analytics workstream status is recorded for Project Orion?",
+      "on_date": "2026-06-01",
+      "context": "analytics",
+      "relevant_keys": [
+        "project_orion_analytics"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "X-08",
+      "scenario": "context_aware_retrieval",
+      "difficulty": "very_hard",
+      "query": "Which development workstream status is recorded for Project Orion?",
+      "on_date": "2026-06-01",
+      "context": "development",
+      "relevant_keys": [
+        "project_orion_development"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "X-09",
+      "scenario": "context_aware_retrieval",
+      "difficulty": "extreme",
+      "query": "Compare Project Orion analytics and development dashboard status, but return only the analytics context",
+      "on_date": "2026-06-01",
+      "context": "analytics",
+      "relevant_keys": [
+        "project_orion_analytics"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "X-10",
+      "scenario": "context_aware_retrieval",
+      "difficulty": "extreme",
+      "query": "Compare Project Orion development and analytics dashboard status, but return only the development context",
+      "on_date": "2026-06-01",
+      "context": "development",
+      "relevant_keys": [
+        "project_orion_development"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "N-01",
+      "scenario": "no_answer_detection",
+      "difficulty": "easy",
+      "query": "chlorophyll photosynthesis stomata",
+      "on_date": "2026-06-01",
+      "context": "",
+      "relevant_keys": [],
+      "expects_no_answer": true,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "N-02",
+      "scenario": "no_answer_detection",
+      "difficulty": "easy",
+      "query": "medieval pottery archaeology kiln",
+      "on_date": "2026-06-01",
+      "context": "",
+      "relevant_keys": [],
+      "expects_no_answer": true,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "N-03",
+      "scenario": "no_answer_detection",
+      "difficulty": "moderate",
+      "query": "coral reef plankton biodiversity",
+      "on_date": "2026-06-01",
+      "context": "",
+      "relevant_keys": [],
+      "expects_no_answer": true,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "N-04",
+      "scenario": "no_answer_detection",
+      "difficulty": "moderate",
+      "query": "lunar crater regolith geology",
+      "on_date": "2026-06-01",
+      "context": "",
+      "relevant_keys": [],
+      "expects_no_answer": true,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "N-05",
+      "scenario": "no_answer_detection",
+      "difficulty": "hard",
+      "query": "RetailIQ lunar crater mineralogy",
+      "on_date": "2026-06-01",
+      "context": "",
+      "relevant_keys": [],
+      "expects_no_answer": true,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "N-06",
+      "scenario": "no_answer_detection",
+      "difficulty": "hard",
+      "query": "Database A medieval pottery kiln",
+      "on_date": "2026-06-01",
+      "context": "",
+      "relevant_keys": [],
+      "expects_no_answer": true,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "N-07",
+      "scenario": "no_answer_detection",
+      "difficulty": "very_hard",
+      "query": "Project Orion quantum entanglement photon",
+      "on_date": "2026-06-01",
+      "context": "",
+      "relevant_keys": [],
+      "expects_no_answer": true,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "N-08",
+      "scenario": "no_answer_detection",
+      "difficulty": "very_hard",
+      "query": "Cloud Backup coral reef biodiversity",
+      "on_date": "2026-06-01",
+      "context": "",
+      "relevant_keys": [],
+      "expects_no_answer": true,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "N-09",
+      "scenario": "no_answer_detection",
+      "difficulty": "extreme",
+      "query": "RetailIQ delivery SLA chlorophyll photosynthesis",
+      "on_date": "2026-06-01",
+      "context": "",
+      "relevant_keys": [],
+      "expects_no_answer": true,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "N-10",
+      "scenario": "no_answer_detection",
+      "difficulty": "extreme",
+      "query": "Server A Python runtime ornithology taxonomy",
+      "on_date": "2026-06-01",
+      "context": "",
+      "relevant_keys": [],
+      "expects_no_answer": true,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "K-01",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "easy",
+      "query": "RetailIQ late delivery prediction model",
+      "on_date": "2026-06-01",
+      "context": "",
+      "relevant_keys": [
+        "retailiq_late_delivery_prediction"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "K-02",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "easy",
+      "query": "Driver Drowsiness eye closure detection",
+      "on_date": "2026-06-01",
+      "context": "",
+      "relevant_keys": [
+        "driver_drowsiness_eye_state"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": [
+        "driver_drowsiness_eye_monitoring_distractor"
+      ]
+    },
+    {
+      "id": "K-03",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "moderate",
+      "query": "RETAILIQ delivery risk prediction logistic regression",
+      "on_date": "2026-06-01",
+      "context": "",
+      "relevant_keys": [
+        "retailiq_late_delivery_prediction"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "K-04",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "moderate",
+      "query": "Driver Drowsiness eye state classification model",
+      "on_date": "2026-06-01",
+      "context": "",
+      "relevant_keys": [
+        "driver_drowsiness_eye_state"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "K-05",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "hard",
+      "query": "RetailIQ model for predicting late deliveries, not sales dashboard analytics",
+      "on_date": "2026-06-01",
+      "context": "",
+      "relevant_keys": [
+        "retailiq_late_delivery_prediction"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "K-06",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "hard",
+      "query": "Driver Drowsiness eye closure classification rather than blink count tracking",
+      "on_date": "2026-06-01",
+      "context": "",
+      "relevant_keys": [
+        "driver_drowsiness_eye_state"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": [
+        "driver_drowsiness_eye_monitoring_distractor"
+      ]
+    },
+    {
+      "id": "K-07",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "very_hard",
+      "query": "Which RetailIQ analytics model specifically predicts late delivery outcomes?",
+      "on_date": "2026-06-01",
+      "context": "",
+      "relevant_keys": [
+        "retailiq_late_delivery_prediction"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "K-08",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "very_hard",
+      "query": "Which Driver Drowsiness computer vision record describes eye closure detection?",
+      "on_date": "2026-06-01",
+      "context": "",
+      "relevant_keys": [
+        "driver_drowsiness_eye_state"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "K-09",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "extreme",
+      "query": "RetailIQ late delivery prediction logistic regression model; rank it above sales dashboard and customer segmentation records",
+      "on_date": "2026-06-01",
+      "context": "",
+      "relevant_keys": [
+        "retailiq_late_delivery_prediction"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "K-10",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "extreme",
+      "query": "Cloud Backup AES 256 encryption setting, not its nightly schedule or object storage retention",
+      "on_date": "2026-06-01",
+      "context": "",
+      "relevant_keys": [
+        "cloud_backup_encryption"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": []
+    },
+    {
+      "id": "K-11",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "hard",
+      "query": "RetailIQ delivery model",
+      "on_date": "2026-06-01",
+      "context": "",
+      "relevant_keys": [
+        "retailiq_late_delivery_prediction"
+      ],
+      "hard_negative_keys": [
+        "retailiq_delivery_dashboard_distractor"
+      ],
+      "expects_no_answer": false
+    },
+    {
+      "id": "K-12",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "very_hard",
+      "query": "Driver Drowsiness eye closure model",
+      "on_date": "2026-06-01",
+      "context": "",
+      "relevant_keys": [
+        "driver_drowsiness_eye_state"
+      ],
+      "hard_negative_keys": [
+        "driver_drowsiness_eye_monitoring_distractor"
+      ],
+      "expects_no_answer": false
+    },
+    {
+      "id": "K-13",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "hard",
+      "query": "RetailIQ delivery prediction model",
+      "on_date": "2026-06-01",
+      "context": "analytics",
+      "relevant_keys": [
+        "retailiq_late_delivery_prediction"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": [
+        "retailiq_delivery_dashboard_distractor"
+      ]
+    },
+    {
+      "id": "K-14",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "very_hard",
+      "query": "RetailIQ dashboard for delivery performance",
+      "on_date": "2026-06-01",
+      "context": "analytics",
+      "relevant_keys": [
+        "retailiq_delivery_dashboard_distractor"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": [
+        "retailiq_late_delivery_prediction"
+      ]
+    },
+    {
+      "id": "K-15",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "hard",
+      "query": "Driver Drowsiness eye closure detection model",
+      "on_date": "2026-06-01",
+      "context": "computer vision",
+      "relevant_keys": [
+        "driver_drowsiness_eye_state"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": [
+        "driver_drowsiness_eye_monitoring_distractor"
+      ]
+    },
+    {
+      "id": "K-16",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "very_hard",
+      "query": "Driver Drowsiness eye closure classification rather than blink count tracking",
+      "on_date": "2026-06-01",
+      "context": "computer vision",
+      "relevant_keys": [
+        "driver_drowsiness_eye_state"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": [
+        "driver_drowsiness_eye_monitoring_distractor"
+      ]
+    },
+    {
+      "id": "K-17",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "hard",
+      "query": "Cloud Backup AES 256 encryption setting",
+      "on_date": "2026-06-01",
+      "context": "infrastructure",
+      "relevant_keys": [
+        "cloud_backup_encryption"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": [
+        "cloud_backup_schedule",
+        "cloud_backup_storage"
+      ]
+    },
+    {
+      "id": "K-18",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "hard",
+      "query": "Cloud Backup nightly backup schedule",
+      "on_date": "2026-06-01",
+      "context": "infrastructure",
+      "relevant_keys": [
+        "cloud_backup_schedule"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": [
+        "cloud_backup_encryption",
+        "cloud_backup_storage"
+      ]
+    },
+    {
+      "id": "K-19",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "very_hard",
+      "query": "Database A backup retention days",
+      "on_date": "2026-06-01",
+      "context": "production",
+      "relevant_keys": [
+        "database_a_backup_retention"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": [
+        "database_a_postgres14",
+        "database_a_postgres15"
+      ]
+    },
+    {
+      "id": "K-20",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "extreme",
+      "query": "Database A PostgreSQL version not backup retention",
+      "on_date": "2026-06-01",
+      "context": "production",
+      "relevant_keys": [
+        "database_a_postgres14",
+        "database_a_postgres15"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": [
+        "database_a_backup_retention"
+      ]
+    },
+    {
+      "id": "K-21",
+      "scenario": "ranking_with_distractors",
+      "difficulty": "very_hard",
+      "query": "RetailIQ delivery prediction rather than dashboard",
+      "on_date": "2026-06-01",
+      "context": "",
+      "relevant_keys": [
+        "retailiq_late_delivery_prediction"
+      ],
+      "expects_no_answer": false,
+      "hard_negative_keys": [
+        "retailiq_delivery_dashboard_distractor"
+      ]
+    }
+  ]
+}

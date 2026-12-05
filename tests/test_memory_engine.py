@@ -27,7 +27,15 @@ class MemoryEngineTests(unittest.TestCase):
 
         self.assertIn("Python 3.10", values)
         self.assertNotIn("Python 3.12", values)
-        self.assertIn("Platform team", values)
+        self.assertNotIn("Platform team", values)
+
+        general_results = self.store.retrieve(
+            "Server A owner production", "2025-06-01"
+        )
+        self.assertIn(
+            "Platform team",
+            {memory.value for memory, _ in general_results},
+        )
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -369,6 +377,264 @@ class MemoryEngineTests(unittest.TestCase):
                 "Python 3.12",
                 confidence=True,
             )
+
+
+    def test_known_entity_with_unrelated_subject_returns_no_memories(self):
+        fixtures = [
+            ("RetailIQ", "delivery_sla", "Delivery window 2 days",
+             "operations"),
+            ("Database A", "version", "PostgreSQL 15", "production"),
+            ("Project Orion", "status", "Analytics dashboard completed",
+             "analytics"),
+            ("Cloud Backup", "encryption", "AES 256 encryption enabled",
+             "infrastructure"),
+            ("Server A", "runtime", "Python 3.12", "infrastructure"),
+            ("API Gateway", "timeout", "Timeout 20 seconds", "production"),
+        ]
+
+        for entity, attribute, value, context in fixtures:
+            self.store.add(
+                entity, attribute, value, context,
+                "2026-01-01", "regression test", 0.9
+            )
+
+        unrelated_queries = [
+            "RetailIQ lunar crater mineralogy",
+            "RetailIQ delivery SLA chlorophyll photosynthesis",
+            "Database A medieval pottery kiln",
+            "Project Orion quantum entanglement photon",
+            "Cloud Backup coral reef biodiversity",
+            "Server A Python runtime ornithology taxonomy",
+            "API Gateway timeout ancient Roman architecture",
+        ]
+
+        for query in unrelated_queries:
+            with self.subTest(query=query):
+                self.assertEqual(
+                    self.store.retrieve(query, "2026-06-01"),
+                    [],
+                    f"Unrelated subject unexpectedly retrieved memories: {query}",
+                )
+
+    def test_retrieval_preserves_both_matching_conflicting_claims(self):
+        first = self.store.add(
+            "Database A", "version", "PostgreSQL 14",
+            "production", "2026-01-01", "source A", 0.9
+        )["memory"]
+
+        second = self.store.add(
+            "Database A", "version", "PostgreSQL 15",
+            "production", "2026-01-01", "source B", 0.95
+        )["memory"]
+
+        results = self.store.retrieve(
+            "Database A PostgreSQL version production",
+            "2026-06-01",
+        )
+
+        retrieved_ids = {
+            memory.memory_id for memory, _ in results
+        }
+
+        self.assertIn(first.memory_id, retrieved_ids)
+        self.assertIn(second.memory_id, retrieved_ids)
+
+    def test_context_independent_memory_does_not_bypass_fact_matching(self):
+        self.store.add(
+            "RetailIQ", "model", "Delivery risk prediction",
+            "", "2026-01-01", "project notes", 0.9
+        )
+
+        results = self.store.retrieve(
+            "RetailIQ quantum entanglement",
+            "2026-06-01",
+            context="analytics",
+        )
+
+        self.assertEqual(results, [])
+
+    def test_explicit_multiword_attribute_excludes_other_attributes(self):
+        self.store.add(
+            "RetailIQ", "model", "Late delivery prediction",
+            "analytics", "2026-01-01", "model record", 0.9
+        )
+        sla = self.store.add(
+            "RetailIQ", "delivery_sla", "Delivery window 2 days",
+            "operations", "2026-01-01", "SLA record", 0.95
+        )["memory"]
+
+        results = self.store.retrieve(
+            "RetailIQ delivery SLA",
+            "2026-06-01",
+        )
+        retrieved_ids = {memory.memory_id for memory, _ in results}
+
+        self.assertIn(sla.memory_id, retrieved_ids)
+        self.assertEqual(len(results), 1)
+
+    def test_return_only_context_clause_selects_target_in_comparison_query(self):
+        analytics = self.store.add(
+            "Project Orion", "status", "Analytics dashboard completed",
+            "analytics", "2026-01-01", "analytics update", 0.94
+        )["memory"]
+        development = self.store.add(
+            "Project Orion", "status", "Development dashboard pending",
+            "development", "2026-01-01", "development update", 0.91
+        )["memory"]
+
+        results = self.store.retrieve(
+            "Compare Project Orion analytics and development dashboard status, "
+            "but return only the analytics context",
+            "2026-06-01",
+        )
+
+        self.assertEqual(
+            [memory.memory_id for memory, _ in results],
+            [analytics.memory_id],
+        )
+        self.assertNotIn(development.memory_id, [memory.memory_id for memory, _ in results])
+
+    def test_explicit_single_token_attribute_excludes_hard_negative_attributes(self):
+        relevant = self.store.add(
+            "RetailIQ", "model", "Late delivery prediction logistic regression",
+            "analytics", "2026-01-01", "model record", 0.96
+        )["memory"]
+        distractor = self.store.add(
+            "RetailIQ", "dashboard", "Delivery performance dashboard",
+            "analytics", "2026-01-01", "dashboard record", 0.90
+        )["memory"]
+
+        results = self.store.retrieve(
+            "RetailIQ delivery model",
+            "2026-06-01",
+        )
+
+        self.assertEqual(
+            [memory.memory_id for memory, _ in results],
+            [relevant.memory_id],
+        )
+        self.assertNotIn(distractor.memory_id, [memory.memory_id for memory, _ in results])
+
+
+    def test_explicitly_excluded_attribute_is_not_retrieved(self):
+        relevant = self.store.add(
+            "RetailIQ", "model", "Delivery risk prediction",
+            "analytics", "2026-01-01", "model source", 0.95
+        )["memory"]
+        excluded = self.store.add(
+            "RetailIQ", "dashboard", "Delivery performance dashboard",
+            "analytics", "2026-01-01", "dashboard source", 0.90
+        )["memory"]
+
+        results = self.store.retrieve(
+            "RetailIQ delivery prediction rather than dashboard",
+            "2026-06-01",
+        )
+        result_ids = {memory.memory_id for memory, _ in results}
+
+        self.assertIn(relevant.memory_id, result_ids)
+        self.assertNotIn(excluded.memory_id, result_ids)
+
+    def test_rather_than_excludes_competing_attribute(self):
+        relevant = self.store.add(
+            "Driver Drowsiness", "model",
+            "Eye closure detection classification",
+            "computer vision", "2026-01-01", "model source", 0.95
+        )["memory"]
+        excluded = self.store.add(
+            "Driver Drowsiness", "blink_count",
+            "Blink count tracking",
+            "computer vision", "2026-01-01", "tracking source", 0.90
+        )["memory"]
+
+        results = self.store.retrieve(
+            "Driver Drowsiness eye closure classification rather than blink count tracking",
+            "2026-06-01",
+        )
+        result_ids = {memory.memory_id for memory, _ in results}
+
+        self.assertIn(relevant.memory_id, result_ids)
+        self.assertNotIn(excluded.memory_id, result_ids)
+
+    def test_not_only_is_not_treated_as_an_exclusion_clause(self):
+        self.store.add(
+            "Server A", "runtime", "Python 3.12",
+            "production", "2026-01-01", "runtime source", 0.95
+        )
+
+        results = self.store.retrieve(
+            "Server A runtime, not only its runtime version",
+            "2026-06-01",
+        )
+
+        self.assertTrue(any(memory.value == "Python 3.12" for memory, _ in results))
+
+    def test_explicit_single_token_attribute_preserves_matching_conflicts(self):
+        first = self.store.add(
+            "Database A", "version", "PostgreSQL 14",
+            "production", "2026-01-01", "source A", 0.90
+        )["memory"]
+        second = self.store.add(
+            "Database A", "version", "PostgreSQL 15",
+            "production", "2026-01-01", "source B", 0.95
+        )["memory"]
+        self.store.add(
+            "Database A", "backup", "Backup retention 30 days",
+            "production", "2026-01-01", "backup source", 0.99
+        )
+
+        results = self.store.retrieve(
+            "Database A production version",
+            "2026-06-01",
+        )
+        retrieved_ids = {memory.memory_id for memory, _ in results}
+        self.assertEqual(retrieved_ids, {first.memory_id, second.memory_id})
+
+    def test_correction_can_confirm_one_existing_conflicting_claim(self):
+        first = self.store.add(
+            "Database A", "version", "PostgreSQL 14",
+            "production", "2026-01-01", "deployment record", 0.9
+        )["memory"]
+        second = self.store.add(
+            "Database A", "version", "PostgreSQL 15",
+            "production", "2026-01-01", "migration record", 0.95
+        )["memory"]
+
+        result = self.store.add(
+            "Database A", "version", "PostgreSQL 14",
+            "production", "2026-01-01", "verified correction", 0.99,
+            correction=True,
+        )
+
+        self.assertEqual(result["operation"], "modify")
+        corrected = result["memory"]
+        self.assertNotEqual(corrected.memory_id, first.memory_id)
+        self.assertEqual(corrected.value, "PostgreSQL 14")
+        self.assertEqual(corrected.source, "verified correction")
+        self.assertEqual(first.status, "superseded")
+        self.assertEqual(second.status, "superseded")
+        self.assertEqual(corrected.status, "active")
+
+        retrieved = self.store.retrieve(
+            "Database A PostgreSQL version production",
+            "2026-06-01",
+        )
+        self.assertEqual([memory.memory_id for memory, _ in retrieved], [corrected.memory_id])
+
+    def test_correction_of_existing_value_without_conflict_is_rejected(self):
+        self.store.add(
+            "Database A", "version", "PostgreSQL 14",
+            "production", "2026-01-01", "deployment record", 0.9
+        )
+
+        result = self.store.add(
+            "Database A", "version", "PostgreSQL 14",
+            "production", "2026-01-01", "duplicate correction", 0.99,
+            correction=True,
+        )
+
+        self.assertEqual(result["operation"], "reject")
+        self.assertEqual(len(self.store.memories), 1)
 
 
 if __name__ == "__main__":

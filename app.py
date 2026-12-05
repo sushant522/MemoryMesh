@@ -3,14 +3,65 @@ from datetime import date
 import streamlit as st
 import pandas as pd
 
-from src.memory_engine import MemoryStore, today_iso
+from src.memory_engine import MemoryStore
+from src.explainability import retrieval_evidence, summarize_conflict_group
+from src.demo import load_temporal_demo
 
 st.set_page_config(page_title="MemoryMesh", page_icon="🧠", layout="wide")
 st.title("🧠 MemoryMesh")
-st.caption("Conflict-aware long-term AI memory · MVP")
+st.caption("Conflict-aware long-term AI memory · Explainable MVP")
 
 DATA_PATH = Path("data/memories.json")
 store = MemoryStore(DATA_PATH)
+
+
+def render_decision(result: dict) -> None:
+    operation = result.get("operation", "unknown").upper()
+    reason = result.get("reason", "No decision explanation was returned.")
+    if operation == "REJECT":
+        st.error(f"Decision: {operation} — {reason}")
+    elif operation in {"COEXIST", "MODIFY", "REPLACE"}:
+        st.success(f"Decision: {operation} — {reason}")
+    else:
+        st.info(f"Decision: {operation} — {reason}")
+
+    memory = result.get("memory")
+    if memory:
+        with st.expander("New or selected memory record", expanded=True):
+            st.write({
+                "Entity": memory.entity,
+                "Attribute": memory.attribute,
+                "Value": memory.value,
+                "Context": memory.context or "Context-independent",
+                "Valid from": memory.valid_from,
+                "Valid to": memory.valid_to or "Open-ended",
+                "Source": memory.source,
+                "Confidence": memory.confidence,
+                "Status": memory.status,
+                "Memory ID": memory.memory_id,
+            })
+
+    previous = result.get("previous") or result.get("conflicts") or []
+    if previous:
+        st.markdown("**Previously stored competing or affected records**")
+        st.dataframe(pd.DataFrame([
+            {
+                "Value": item.value,
+                "Source": item.source,
+                "Confidence": item.confidence,
+                "Valid from": item.valid_from,
+                "Valid to": item.valid_to or "Open-ended",
+                "Status": item.status,
+                "Memory ID": item.memory_id,
+            }
+            for item in previous
+        ]), width="stretch", hide_index=True)
+
+    explanation = result.get("explanation")
+    if explanation:
+        with st.expander("Structured decision explanation", expanded=True):
+            st.json(explanation)
+
 
 with st.sidebar:
     st.header("Add a memory")
@@ -23,14 +74,20 @@ with st.sidebar:
         source = st.text_input("Source", value="User input")
         confidence = st.slider("Confidence", 0.0, 1.0, 0.8, 0.05)
         correction = st.checkbox("Explicit correction of a previous memory")
-        dependency_options = {f"{m.memory_id} · {m.entity}: {m.attribute}={m.value}": m.memory_id for m in store.memories}
-        selected_dependencies = st.multiselect("Depends on (optional)", list(dependency_options.keys()))
+        dependency_options = {
+            f"{m.memory_id} · {m.entity}: {m.attribute}={m.value}": m.memory_id
+            for m in store.memories
+        }
+        selected_dependencies = st.multiselect(
+            "Depends on (optional)", list(dependency_options.keys())
+        )
         submitted = st.form_submit_button("Process memory", type="primary")
     if submitted:
         try:
             result = store.add(
-                entity, attribute, value, context, valid_from.isoformat(), source, confidence,
-                correction, [dependency_options[item] for item in selected_dependencies]
+                entity, attribute, value, context, valid_from.isoformat(),
+                source, confidence, correction,
+                [dependency_options[item] for item in selected_dependencies],
             )
             st.session_state["last_result"] = result
             st.rerun()
@@ -38,70 +95,172 @@ with st.sidebar:
             st.error(str(exc))
 
 if "last_result" in st.session_state:
-    result = st.session_state["last_result"]
-    st.info(f"Operation: **{result['operation'].upper()}** — {result['reason']}")
-    del st.session_state["last_result"]
+    render_decision(st.session_state.pop("last_result"))
 
-tab_memory, tab_retrieve, tab_graph, tab_test = st.tabs(["Memory Store", "Retrieve", "Memory Graph", "Demo / Evaluation"])
+tab_memory, tab_retrieve, tab_conflicts, tab_graph, tab_demo = st.tabs([
+    "Memory Store", "Retrieve", "Conflicts & Explainability", "Memory Graph", "Demo / Evaluation"
+])
 
 with tab_memory:
     st.subheader("Stored memories")
     if store.memories:
         rows = []
-        for m in store.memories:
+        for memory in store.memories:
             rows.append({
-                "ID": m.memory_id, "Entity": m.entity, "Attribute": m.attribute, "Value": m.value,
-                "Context": m.context, "Valid from": m.valid_from, "Valid to": m.valid_to or "Current",
-                "Source": m.source, "Confidence": m.confidence, "Status": m.status,
-                "Conflict": m.conflict_group or "",
+                "ID": memory.memory_id,
+                "Entity": memory.entity,
+                "Attribute": memory.attribute,
+                "Value": memory.value,
+                "Context": memory.context or "Context-independent",
+                "Valid from": memory.valid_from,
+                "Valid to": memory.valid_to or "Open-ended",
+                "Source": memory.source,
+                "Confidence": memory.confidence,
+                "Status": memory.status,
+                "Conflict": memory.conflict_group or "",
+                "Dependencies": ", ".join(memory.depends_on or []),
             })
         st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
-        st.metric("Total memory records", len(store.memories))
-        st.metric("Conflict groups", len(store.conflict_groups()))
+        col1, col2 = st.columns(2)
+        col1.metric("Total memory records", len(store.memories))
+        col2.metric("Conflict groups", len(store.conflict_groups()))
     else:
         st.warning("No memories yet. Add a memory from the sidebar.")
 
 with tab_retrieve:
     st.subheader("Context-aware retrieval")
-    query = st.text_input("Ask about stored information", placeholder="What runtime does Server A use?")
+    query = st.text_input(
+        "Ask about stored information",
+        placeholder="What runtime does Server A use?",
+    )
     col1, col2 = st.columns(2)
     with col1:
         query_date = st.date_input("As of date", value=date.today(), key="retrieve_date")
     with col2:
         query_context = st.text_input("Context filter (optional)", key="retrieve_context")
-    if st.button("Retrieve memories"):
+    if st.button("Retrieve memories", type="primary"):
         results = store.retrieve(query, query_date.isoformat(), query_context)
-        if results:
-            for memory, score in results:
-                with st.container(border=True):
-                    st.markdown(f"**{memory.entity} — {memory.attribute}: {memory.value}**")
-                    st.caption(f"Score {score} · Valid {memory.valid_from} to {memory.valid_to or 'current'} · Source: {memory.source} · Confidence: {memory.confidence}")
-                    if memory.conflict_group:
-                        st.warning(f"Conflict group: {memory.conflict_group}")
-        else:
+        st.session_state["last_retrieval"] = {
+            "query": query,
+            "date": query_date.isoformat(),
+            "context": query_context,
+            "results": [(memory.memory_id, score) for memory, score in results],
+        }
+        if not results:
             st.warning("No valid matching memories found for this date/query.")
+        else:
+            st.success(f"Retrieved {len(results)} matching memory record(s).")
+            for rank, (memory, score) in enumerate(results, start=1):
+                evidence = retrieval_evidence(
+                    memory, query, query_context, query_date.isoformat()
+                )
+                with st.container(border=True):
+                    st.markdown(f"**#{rank} · {memory.entity} — {memory.attribute}: {memory.value}**")
+                    st.caption(
+                        f"Ranking score: {score} · Valid {memory.valid_from} to "
+                        f"{memory.valid_to or 'open-ended'} · Source: {memory.source}"
+                    )
+                    with st.expander("Why this memory was retrieved"):
+                        st.write("Literal query-term overlap (not a claim of semantic understanding):")
+                        st.write({
+                            "Entity terms": evidence["entity_matches"],
+                            "Attribute terms": evidence["attribute_matches"],
+                            "Value terms": evidence["value_matches"],
+                            "Context terms": evidence["context_matches"],
+                        })
+                        st.write({
+                            "Selected context compatible": evidence["context_filter_matches"],
+                            "Valid on requested date": evidence["valid_on_date"],
+                            "Confidence": evidence["confidence"],
+                        })
+                    if memory.conflict_group:
+                        st.warning(f"Belongs to conflict group: {memory.conflict_group}")
+
+with tab_conflicts:
+    st.subheader("Conflict groups and resolution history")
+    groups = store.conflict_groups()
+    if not groups:
+        st.info("No conflict groups have been recorded yet.")
+    else:
+        for group_id, claims in groups.items():
+            summary = summarize_conflict_group(claims)
+            label = "UNRESOLVED" if summary["status"] == "unresolved" else "RESOLVED / HISTORICAL"
+            with st.expander(f"Conflict {group_id} · {label} · {summary['claim_count']} active/historical claims", expanded=True):
+                st.write(
+                    "Unresolved means at least two distinct, non-superseded claims have overlapping validity intervals. "
+                    "Otherwise the group is resolved or historical."
+                )
+                st.dataframe(pd.DataFrame([
+                    {
+                        "Entity": item.entity,
+                        "Attribute": item.attribute,
+                        "Claim": item.value,
+                        "Context": item.context or "Context-independent",
+                        "Source": item.source,
+                        "Confidence": item.confidence,
+                        "Valid from": item.valid_from,
+                        "Valid to": item.valid_to or "Open-ended",
+                        "Status": item.status,
+                        "Memory ID": item.memory_id,
+                    }
+                    for item in claims
+                ]), width="stretch", hide_index=True)
+                if summary["overlapping_conflict_pairs"]:
+                    st.warning(f"Overlapping competing claim pairs: {len(summary['overlapping_conflict_pairs'])}")
+                else:
+                    st.success("No overlapping competing claims remain among non-superseded records.")
 
 with tab_graph:
     st.subheader("Memory graph")
-    st.caption("Entity → memory → source. Red edges mark overlapping conflicts.")
+    st.caption("Entity → memory → source. Red edges mark conflict-group relationships; dashed edges mark dependencies.")
     if store.memories:
         st.graphviz_chart(store.graph_dot(), width="stretch")
     else:
         st.info("Add memories to build the graph.")
 
-with tab_test:
-    st.subheader("One-click demo scenario")
-    st.write("Adds a temporal update: Server A moves from Python 3.10 to Python 3.12.")
+with tab_demo:
+    st.subheader("Temporal demonstration")
+    st.write(
+        "Uses a dedicated ‘MemoryMesh Demo Server’ entity so the demonstration "
+        "does not modify your Server A or Server B memories. A later runtime "
+        "fact should close the earlier fact's validity interval."
+    )
     if st.button("Load temporal demo"):
-        store.add("Server A", "runtime", "Python 3.10", "production", "2025-01-01", "Infrastructure inventory", 0.9)
-        store.add("Server A", "runtime", "Python 3.12", "production", "2026-01-01", "Migration record", 0.95)
-        st.success("Demo facts added. Test current and historical retrieval in the Retrieve tab.")
-        st.rerun()
+        st.session_state["temporal_demo_result"] = load_temporal_demo(store)
+
+    demo_result = st.session_state.get("temporal_demo_result")
+    if demo_result:
+        outcomes = [item["operation"] for item in demo_result["outcomes"]]
+        st.write("Actual memory-engine outcomes:")
+        st.json(outcomes)
+        if demo_result["already_loaded"]:
+            st.info("The isolated demo timeline already exists. No duplicate memories were added.")
+        elif outcomes == ["add", "replace"]:
+            st.success("Temporal demo completed: the later fact replaced the active timeline while preserving history.")
+        else:
+            st.warning("The demo ran, but returned an unexpected operation sequence. Review the records below.")
+
+        if demo_result["records"]:
+            st.markdown("**Demo timeline**")
+            st.dataframe(pd.DataFrame([
+                {
+                    "Entity": item.entity,
+                    "Value": item.value,
+                    "Valid from": item.valid_from,
+                    "Valid to": item.valid_to or "Open-ended",
+                    "Status": item.status,
+                    "Source": item.source,
+                    "Memory ID": item.memory_id,
+                }
+                for item in demo_result["records"]
+            ]), width="stretch", hide_index=True)
 
     st.subheader("Reset demo data")
     st.warning("This permanently clears the local JSON memory file.")
-    if st.button("Clear all memories"):
+    confirmed = st.checkbox("I understand this will delete every stored memory.")
+    if st.button("Clear all memories", disabled=not confirmed):
         store.memories = []
         store.save()
+        st.session_state.pop("last_retrieval", None)
         st.success("Memory store cleared.")
         st.rerun()
