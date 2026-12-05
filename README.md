@@ -120,3 +120,14 @@ Install all application dependencies with:
 ```bash
 pip install -r requirements.txt
 ```
+
+
+### Decision evidence (Phase 8)
+
+Every memory-ingestion outcome now includes a backward-compatible `decision_evidence`
+record for ADD, REPLACE, COEXIST, MODIFY, REJECT, and INSERT. It records the
+decision trigger, the new or selected memory, affected prior records, temporal
+effect, provenance, confidence, and whether history was preserved. The Streamlit
+decision panel renders this evidence in a readable form; the existing operation,
+reason, memory, previous, conflicts, and structured explanation fields remain
+available to existing callers.

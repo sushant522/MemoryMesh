@@ -212,6 +212,56 @@ class MemoryStore:
         context, source = context.strip(), source.strip() or "Unspecified source"
         valid_from = date.fromisoformat(valid_from or today_iso()).isoformat()
 
+        def decision_evidence(operation: str, reason: str, new_memory=None, affected=None, trigger: str = "") -> dict[str, Any]:
+            """Return a consistent, JSON-safe explanation for every add decision."""
+            affected = list(affected or [])
+            return {
+                "decision": operation.upper(),
+                "reason": reason,
+                "trigger": trigger or reason,
+                "new_memory": (
+                    {
+                        "memory_id": new_memory.memory_id,
+                        "entity": new_memory.entity,
+                        "attribute": new_memory.attribute,
+                        "value": new_memory.value,
+                        "context": new_memory.context,
+                        "valid_from": new_memory.valid_from,
+                        "valid_to": new_memory.valid_to,
+                        "status": new_memory.status,
+                        "source": new_memory.source,
+                        "confidence": new_memory.confidence,
+                    }
+                    if new_memory else None
+                ),
+                "affected_memories": [
+                    {
+                        "memory_id": item.memory_id,
+                        "value": item.value,
+                        "valid_from": item.valid_from,
+                        "valid_to": item.valid_to,
+                        "status": item.status,
+                        "source": item.source,
+                        "confidence": item.confidence,
+                    }
+                    for item in affected
+                ],
+                "temporal_effect": (
+                    "No timeline change; existing memory retained."
+                    if operation == "reject"
+                    else "Existing validity intervals updated; prior records remain available."
+                    if operation in {"replace", "modify"}
+                    else "Competing claims remain concurrently valid."
+                    if operation == "coexist"
+                    else "New fact recorded without closing an overlapping record."
+                ),
+                "history_preserved": True,
+                "provenance": (
+                    {"source": new_memory.source, "confidence": new_memory.confidence}
+                    if new_memory else None
+                ),
+            }
+
         if not entity or not attribute or not value:
             raise ValueError("Entity, attribute, and value are required.")
         if (
@@ -252,6 +302,13 @@ class MemoryStore:
                 "operation": "reject",
                 "reason": "This value is already valid for the requested date and context.",
                 "memory": duplicate,
+                "decision_evidence": decision_evidence(
+                    "reject",
+                    "This value is already valid for the requested date and context.",
+                    duplicate,
+                    [duplicate],
+                    "Exact duplicate detected for the same entity, attribute, context and date.",
+                ),
             }
 
         # Same-date disagreement cannot be resolved by chronology alone.
@@ -307,6 +364,13 @@ class MemoryStore:
                 "memory": new,
                 "conflicts": same_date_conflicts,
                 "explanation": explanation,
+                "decision_evidence": decision_evidence(
+                    "coexist",
+                    "Conflicting values begin on the same date; both are preserved.",
+                    new,
+                    same_date_conflicts,
+                    "A distinct value overlaps an existing claim from the same start date.",
+                ),
             }
 
         # A correction explicitly resolves the record covering the correction date.
@@ -317,12 +381,26 @@ class MemoryStore:
                     "operation": "reject",
                     "reason": "No conflicting memory covers this date to correct.",
                     "memory": None,
+                    "decision_evidence": decision_evidence(
+                        "reject",
+                        "No conflicting memory covers this date to correct.",
+                        None,
+                        [],
+                        "Correction requested, but no existing claim covers the requested date.",
+                    ),
                 }
             if all(normalize(memory.value) == normalize(value) for memory in targets):
                 return {
                     "operation": "reject",
                     "reason": "This value is already valid for the requested date and context.",
                     "memory": duplicate,
+                    "decision_evidence": decision_evidence(
+                        "reject",
+                        "This value is already valid for the requested date and context.",
+                        duplicate,
+                        targets,
+                        "Correction does not change the value of any claim covering the requested date.",
+                    ),
                 }
 
             next_start = min(
@@ -366,6 +444,13 @@ class MemoryStore:
                         if memory.status == "superseded"
                     ],
                 },
+                "decision_evidence": decision_evidence(
+                    "modify",
+                    "Explicit correction applied to the fact valid on this date; prior records retained.",
+                    new,
+                    targets,
+                    "Explicit correction targeted the claim or claims valid on the requested date.",
+                ),
             }
 
         # Insert chronologically even when the information arrives out of order.
@@ -390,6 +475,13 @@ class MemoryStore:
                 "reason": "Fact inserted into the timeline; earlier overlapping fact closed and future facts preserved.",
                 "memory": new,
                 "previous": earlier_covering,
+                "decision_evidence": decision_evidence(
+                    "replace",
+                    "Fact inserted into the timeline; earlier overlapping fact closed and future facts preserved.",
+                    new,
+                    earlier_covering,
+                    "A later fact closes an earlier overlapping claim.",
+                ),
             }
 
         if not same_key:
@@ -397,12 +489,26 @@ class MemoryStore:
                 "operation": "add",
                 "reason": "First fact recorded for this entity, attribute, and context.",
                 "memory": new,
+                "decision_evidence": decision_evidence(
+                    "add",
+                    "First fact recorded for this entity, attribute, and context.",
+                    new,
+                    [],
+                    "No prior memory exists for this entity, attribute and context.",
+                ),
             }
 
         return {
             "operation": "insert",
             "reason": "Fact inserted into its correct temporal interval without replacing an overlapping fact.",
             "memory": new,
+            "decision_evidence": decision_evidence(
+                "insert",
+                "Fact inserted into its correct temporal interval without replacing an overlapping fact.",
+                new,
+                [],
+                "A future timeline record exists; this fact was inserted before it without overlap.",
+            ),
         }
 
     def _new_memory(self, entity, attribute, value, context, valid_from, source, confidence, depends_on):

@@ -44,6 +44,72 @@ class MemoryEngineTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def test_all_decisions_include_consistent_evidence(self):
+        first = self.store.add(
+            "Server X", "database", "PostgreSQL",
+            "production", "2026-01-01", "inventory", 0.95
+        )
+        self.assertEqual(first["operation"], "add")
+
+        replaced = self.store.add(
+            "Server X", "database", "MySQL",
+            "production", "2026-03-01", "migration", 0.9
+        )
+        self.assertEqual(replaced["operation"], "replace")
+
+        self.store.add(
+            "Server Z", "database", "PostgreSQL",
+            "production", "2026-03-01", "future inventory", 0.9
+        )
+        inserted = self.store.add(
+            "Server Z", "database", "SQLite",
+            "production", "2026-02-01", "backdated record", 0.8
+        )
+        self.assertEqual(inserted["operation"], "insert")
+
+        conflict = self.store.add(
+            "Server Y", "database", "PostgreSQL",
+            "production", "2026-01-01", "inventory", 0.95
+        )
+        coexist = self.store.add(
+            "Server Y", "database", "MySQL",
+            "production", "2026-01-01", "migration", 0.85
+        )
+        self.assertEqual(coexist["operation"], "coexist")
+
+        corrected = self.store.add(
+            "Server Y", "database", "PostgreSQL",
+            "production", "2026-01-01", "verified correction", 0.99,
+            correction=True,
+        )
+        self.assertEqual(corrected["operation"], "modify")
+
+        rejected = self.store.add(
+            "Server Y", "database", "PostgreSQL",
+            "production", "2026-01-01", "duplicate input", 0.7
+        )
+        self.assertEqual(rejected["operation"], "reject")
+
+        results = [first, replaced, inserted, coexist, corrected, rejected]
+        for result in results:
+            with self.subTest(operation=result["operation"]):
+                evidence = result["decision_evidence"]
+                self.assertEqual(evidence["decision"], result["operation"].upper())
+                self.assertTrue(evidence["reason"])
+                self.assertTrue(evidence["trigger"])
+                self.assertIn("temporal_effect", evidence)
+                self.assertIs(evidence["history_preserved"], True)
+                self.assertIn("affected_memories", evidence)
+                self.assertIn("new_memory", evidence)
+
+        self.assertEqual(replaced["decision_evidence"]["affected_memories"][0]["value"], "PostgreSQL")
+        self.assertEqual(coexist["decision_evidence"]["decision"], "COEXIST")
+        self.assertEqual(corrected["decision_evidence"]["provenance"]["source"], "verified correction")
+        self.assertEqual(
+            rejected["decision_evidence"]["new_memory"]["memory_id"],
+            rejected["memory"].memory_id,
+        )
+
     def test_first_memory_returns_add(self):
         result = self.store.add(
             "Server A",

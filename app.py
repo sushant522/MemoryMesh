@@ -57,9 +57,26 @@ def render_decision(result: dict) -> None:
             for item in previous
         ]), width="stretch", hide_index=True)
 
+    decision_evidence = result.get("decision_evidence")
+    if decision_evidence:
+        with st.expander("Why MemoryMesh made this decision", expanded=True):
+            st.write(f"**Trigger:** {decision_evidence['trigger']}")
+            st.write(f"**Temporal effect:** {decision_evidence['temporal_effect']}")
+            st.write(f"**History preserved:** {'Yes' if decision_evidence['history_preserved'] else 'No'}")
+            provenance = decision_evidence.get("provenance")
+            if provenance:
+                st.write(
+                    f"**Provenance:** {provenance['source']} · "
+                    f"Confidence {provenance['confidence']:.2f}"
+                )
+            affected = decision_evidence.get("affected_memories") or []
+            if affected:
+                st.write("**Evidence considered:**")
+                st.dataframe(pd.DataFrame(affected), width="stretch", hide_index=True)
+            st.caption("Explanation is based on explicit memory-engine rules and stored record fields.")
     explanation = result.get("explanation")
     if explanation:
-        with st.expander("Structured decision explanation", expanded=True):
+        with st.expander("Additional structured conflict/correction details", expanded=False):
             st.json(explanation)
 
 
