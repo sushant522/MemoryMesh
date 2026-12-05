@@ -65,8 +65,10 @@ install the declared packages with `python -m pip install -r requirements.txt`.
 2. The isolated `MemoryMesh Demo Server` scenario should report `add` followed by `replace`.
 3. Confirm Python 3.10 is historical (2025-01-01 through 2026-01-01) and Python 3.12 is active from 2026-01-01.
 4. Click the demo button again. The app should report that the isolated timeline already exists and should not add duplicates.
-5. Use the Memory Store form to create two same-date competing claims for a separate entity and inspect **Conflicts & Explainability**.
-6. Do not use **Clear all memories** during the demo unless you intentionally want to erase the entire local JSON store.
+5. In **Guided conflict demonstration**, click **Load conflict demo**. MemoryMesh should report `add` followed by `coexist`, preserve both same-date claims (PostgreSQL and MySQL), label the group unresolved, and retrieve both claims with their sources and confidence values.
+6. Click the conflict-demo button again to verify idempotency; it must not add duplicate records.
+7. The temporal and conflict demonstrations use separate dedicated entities and the `demo` context; they do not modify Server A or Server B records.
+8. Do not use **Clear all memories** during the demo unless you intentionally want to erase the entire local JSON store.
 ## Retrieval benchmark
 
 Run the reproducible retrieval benchmark from the repository root:
@@ -86,17 +88,17 @@ six scenarios. It includes 16 hard-negative labels, explicitly marked candidates
 share an entity and query terms but represent a different target fact. The runner reports
 how often these labeled candidates appear in each query's top-k results.
 
-Latest verified local run: Precision@5 0.2361, Recall@5 1.0000, MRR 1.0000, top-1
-accuracy 1.0000, 10/10 no-answer checks passed, and 0/16 hard-negative labels retrieved.
-These are results on a small, curated in-project dataset, not an independent or
-production-scale evaluation. Do not present them as a guarantee of general retrieval
-quality. The benchmark should continue to grow with independently authored ambiguous
-and adversarial examples.
+Latest review-copy run: Recall@5 1.0000, MRR 1.0000, top-1 accuracy 1.0000, 10/10 no-answer
+checks passed, and 0/16 hard-negative labels retrieved. These are results on this small,
+curated in-project dataset, not an independent or production-scale evaluation. Do not
+present them as a guarantee of general retrieval quality. The benchmark should continue
+to grow with independently authored ambiguous and adversarial examples.
 
-Known retrieval limitation: explicit exclusion handling covers tested lexical patterns
-(e.g. "not X" and "X rather than Y") using deterministic rules. It is not general
-natural-language understanding; paraphrases, complex clauses, and implicit exclusions
-may still be misinterpreted. Keep adding independently authored adversarial tests.
+Retrieval supports a limited set of explicit exclusion markers (such as "rather than",
+"instead of", and "not") by suppressing candidates whose attribute substantially matches
+the excluded phrase. This is a conservative lexical rule, not general natural-language
+negation or semantic reasoning. More complex negation, multi-clause instructions, and
+ambiguous phrasing still require independent evaluation.
 
 
 

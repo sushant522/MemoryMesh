@@ -5,7 +5,7 @@ import pandas as pd
 
 from src.memory_engine import MemoryStore
 from src.explainability import retrieval_evidence, summarize_conflict_group
-from src.demo import load_temporal_demo
+from src.demo import load_conflict_demo, load_temporal_demo
 
 st.set_page_config(page_title="MemoryMesh", page_icon="🧠", layout="wide")
 st.title("🧠 MemoryMesh")
@@ -254,6 +254,62 @@ with tab_demo:
                 }
                 for item in demo_result["records"]
             ]), width="stretch", hide_index=True)
+
+    st.divider()
+    st.subheader("Guided conflict demonstration")
+    st.write(
+        "Load two same-date database claims from different sources. MemoryMesh should "
+        "preserve both claims, mark the disagreement as unresolved, and retrieve both "
+        "instead of silently choosing one."
+    )
+    if st.button("Load conflict demo"):
+        st.session_state["conflict_demo_result"] = load_conflict_demo(store)
+
+    conflict_demo = st.session_state.get("conflict_demo_result")
+    if conflict_demo:
+        conflict_outcomes = [item["operation"] for item in conflict_demo["outcomes"]]
+        if conflict_demo["already_loaded"]:
+            st.info("The isolated conflict scenario already exists. No duplicate memories were added.")
+        elif conflict_outcomes == ["add", "coexist"]:
+            st.success("Conflict detected: both same-date claims were preserved (ADD → COEXIST).")
+        else:
+            st.warning(f"Unexpected conflict-demo operations: {conflict_outcomes}")
+
+        conflict_summary = summarize_conflict_group(conflict_demo["records"])
+        if conflict_summary["status"] == "unresolved":
+            st.warning(
+                f"UNRESOLVED conflict · {conflict_summary['claim_count']} claims · "
+                f"{len(conflict_summary['overlapping_conflict_pairs'])} overlapping pair(s)"
+            )
+        else:
+            st.error("Expected an unresolved conflict, but the claims do not overlap.")
+
+        st.dataframe(pd.DataFrame([
+            {
+                "Claim": item.value,
+                "Source": item.source,
+                "Confidence": item.confidence,
+                "Valid from": item.valid_from,
+                "Valid to": item.valid_to or "Open-ended",
+                "Status": item.status,
+                "Conflict group": item.conflict_group,
+            }
+            for item in conflict_demo["records"]
+        ]), width="stretch", hide_index=True)
+
+        st.markdown("**Context-aware retrieval of the competing claims**")
+        conflict_retrieval = store.retrieve(
+            "What database MemoryMesh Demo Database", date.today().isoformat(), "demo"
+        )
+        if {item.value for item, _ in conflict_retrieval} == {"PostgreSQL", "MySQL"}:
+            st.success("Both competing claims were retrieved; neither was silently discarded.")
+            for item, score in conflict_retrieval:
+                st.write(
+                    f"- **{item.value}** · score {score} · source: {item.source} · "
+                    f"confidence: {item.confidence:.2f}"
+                )
+        else:
+            st.error("The retrieval result did not contain both expected competing claims.")
 
     st.subheader("Reset demo data")
     st.warning("This permanently clears the local JSON memory file.")

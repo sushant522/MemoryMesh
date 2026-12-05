@@ -66,3 +66,62 @@ def load_temporal_demo(store: MemoryStore) -> dict[str, Any]:
             result["operation"] == "reject" for result in outcomes
         ),
     }
+
+
+CONFLICT_DEMO_ENTITY = "MemoryMesh Demo Database"
+CONFLICT_DEMO_FACTS = (
+    {
+        "attribute": "database",
+        "value": "PostgreSQL",
+        "valid_from": "2026-12-01",
+        "source": "Demo infrastructure inventory",
+        "confidence": 0.95,
+    },
+    {
+        "attribute": "database",
+        "value": "MySQL",
+        "valid_from": "2026-12-01",
+        "source": "Demo migration report",
+        "confidence": 0.85,
+    },
+)
+
+
+def load_conflict_demo(store: MemoryStore) -> dict[str, Any]:
+    """Load two same-date competing claims without touching user memories.
+
+    The scenario is isolated under its own entity/context and is safe to rerun.
+    """
+    outcomes = []
+    for fact in CONFLICT_DEMO_FACTS:
+        outcomes.append(
+            store.add(
+                CONFLICT_DEMO_ENTITY,
+                fact["attribute"],
+                fact["value"],
+                "demo",
+                fact["valid_from"],
+                fact["source"],
+                fact["confidence"],
+            )
+        )
+
+    records = sorted(
+        [
+            memory for memory in store.memories
+            if normalize(memory.entity) == normalize(CONFLICT_DEMO_ENTITY)
+            and normalize(memory.attribute) == "database"
+            and normalize(memory.context) == "demo"
+            and memory.value in {"PostgreSQL", "MySQL"}
+        ],
+        key=lambda memory: (memory.valid_from, memory.value),
+    )
+    groups = {memory.conflict_group for memory in records if memory.conflict_group}
+    return {
+        "outcomes": outcomes,
+        "records": records,
+        "already_loaded": bool(records) and all(
+            result["operation"] == "reject" for result in outcomes
+        ),
+        "conflict_group": next(iter(groups)) if len(groups) == 1 else None,
+    }
