@@ -77,44 +77,64 @@ st.markdown(
         box-sizing: border-box !important;
     }
 
-    /* Actual Streamlit sidebar width: target the sidebar section itself */
+    /* Sidebar width is controlled by Streamlit's layout variable */
+    :root {
+        --sidebar-width: 25rem;
+    }
+    [data-testid="stAppViewContainer"] {
+        --sidebar-width: 25rem !important;
+    }
     section[data-testid="stSidebar"] {
-        width: 24rem !important;
-        min-width: 24rem !important;
-        max-width: 24rem !important;
-        flex: 0 0 24rem !important;
+        width: var(--sidebar-width) !important;
+        min-width: var(--sidebar-width) !important;
+        max-width: var(--sidebar-width) !important;
+        flex: 0 0 var(--sidebar-width) !important;
         flex-shrink: 0 !important;
     }
-    section[data-testid="stSidebar"] > div {
-        width: 24rem !important;
-        min-width: 24rem !important;
+    section[data-testid="stSidebar"] > div,
+    [data-testid="stSidebarContent"] {
+        width: 100% !important;
+        min-width: 0 !important;
+        box-sizing: border-box !important;
     }
 
-    /* Highly visible sidebar expand/collapse controls */
-    button[data-testid="stSidebarCollapseButton"],
-    button[data-testid="stSidebarCollapsedControl"],
-    [data-testid="stSidebarCollapsedControl"] button,
+    /* High-visibility sidebar open/close control */
+    [data-testid="stSidebarCollapseButton"],
+    [data-testid="stSidebarCollapsedControl"],
     [data-testid="stSidebar"] button[kind="header"] {
-        width: 44px !important;
-        min-width: 44px !important;
-        height: 44px !important;
-        min-height: 44px !important;
-        background: #6c5ce7 !important;
+        width: 46px !important;
+        min-width: 46px !important;
+        height: 46px !important;
+        min-height: 46px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        background: #765cff !important;
         border: 2px solid #ffffff !important;
-        border-radius: 11px !important;
+        border-radius: 12px !important;
+        color: #ffffff !important;
         opacity: 1 !important;
         visibility: visible !important;
-        box-shadow: 0 2px 12px rgba(0,0,0,.55) !important;
+        box-shadow: 0 3px 14px rgba(0,0,0,.6) !important;
         z-index: 100000 !important;
+        cursor: pointer !important;
     }
-    button[data-testid="stSidebarCollapseButton"] svg,
-    button[data-testid="stSidebarCollapsedControl"] svg,
-    [data-testid="stSidebarCollapsedControl"] button svg,
+    [data-testid="stSidebarCollapseButton"] svg,
+    [data-testid="stSidebarCollapsedControl"] svg,
     [data-testid="stSidebar"] button[kind="header"] svg {
-        width: 22px !important;
-        height: 22px !important;
+        width: 25px !important;
+        height: 25px !important;
+        min-width: 25px !important;
+        min-height: 25px !important;
         color: #ffffff !important;
         stroke: #ffffff !important;
+        fill: none !important;
+        opacity: 1 !important;
+        stroke-width: 2.8 !important;
+    }
+    [data-testid="stSidebarCollapseButton"] *,
+    [data-testid="stSidebarCollapsedControl"] * {
+        color: #ffffff !important;
         opacity: 1 !important;
     }
 
@@ -134,15 +154,15 @@ st.markdown(
         .block-container {
             padding: 1.1rem 1rem 2rem !important;
         }
-        section[data-testid="stSidebar"] {
-            min-width: 20rem !important;
-            width: 20rem !important;
-            max-width: 20rem !important;
-            flex: 0 0 20rem !important;
+        :root,
+        [data-testid="stAppViewContainer"] {
+            --sidebar-width: 21rem !important;
         }
-        section[data-testid="stSidebar"] > div {
-            width: 20rem !important;
-            min-width: 20rem !important;
+        section[data-testid="stSidebar"] {
+            width: var(--sidebar-width) !important;
+            min-width: var(--sidebar-width) !important;
+            max-width: var(--sidebar-width) !important;
+            flex: 0 0 var(--sidebar-width) !important;
         }
         div[data-testid="stHorizontalBlock"] {
             flex-wrap: wrap !important;
@@ -159,10 +179,19 @@ st.markdown(
 
     @media (max-width: 600px) {
         div[data-testid="stTabs"] button,
-        div[data-testid="stTabs"] button p {
-            font-size: 0.88rem !important;
-            padding-left: 0.45rem !important;
-            padding-right: 0.45rem !important;
+        div[data-testid="stTabs"] button p,
+        div[data-testid="stTabs"] button [data-testid="stMarkdownContainer"] {
+            font-size: 1.02rem !important;
+            font-weight: 700 !important;
+            min-height: 3.2rem !important;
+            padding-left: 0.55rem !important;
+            padding-right: 0.55rem !important;
+        }
+        div[data-testid="stTabs"] button span,
+        div[data-testid="stTabs"] button [data-testid="stIconMaterial"],
+        div[data-testid="stTabs"] button .material-symbols-rounded,
+        div[data-testid="stTabs"] button .material-icons {
+            font-size: 1.2rem !important;
         }
         div[data-testid="stTabs"] button svg,
         div[data-testid="stTabs"] button img,
@@ -206,21 +235,30 @@ st.markdown(
         font-family: 'Space Grotesk', sans-serif;
     }
     /* Larger, easier-to-read workspace navigation labels and icons */
+    /* Larger workspace tabs: increase both the tab label and its leading icon */
     div[data-testid="stTabs"] button {
-        border-radius: 10px 10px 0 0;
-        font-weight: 700 !important;
-        font-size: 1.08rem !important;
-        min-height: 3.25rem !important;
-        padding: 0.75rem 1.05rem !important;
-        gap: 0.45rem !important;
+        border-radius: 11px 11px 0 0;
+        font-weight: 750 !important;
+        font-size: 1.30rem !important;
+        min-height: 3.8rem !important;
+        padding: 0.9rem 1.2rem !important;
+        gap: 0.65rem !important;
+        line-height: 1.35 !important;
     }
-    div[data-testid="stTabs"] button p {
-        font-size: 1.08rem !important;
-        font-weight: 700 !important;
-        line-height: 1.3 !important;
-    }
+    div[data-testid="stTabs"] button p,
     div[data-testid="stTabs"] button [data-testid="stMarkdownContainer"] {
-        font-size: 1.08rem !important;
+        font-size: 1.30rem !important;
+        font-weight: 750 !important;
+        line-height: 1.35 !important;
+    }
+    /* The navigation symbols are Unicode/emoji characters in the tab label,
+       so enlarge the label font itself to enlarge both symbol and tab name. */
+    div[data-testid="stTabs"] button span,
+    div[data-testid="stTabs"] button [data-testid="stIconMaterial"],
+    div[data-testid="stTabs"] button .material-symbols-rounded,
+    div[data-testid="stTabs"] button .material-icons {
+        font-size: 1.55rem !important;
+        line-height: 1.1 !important;
     }
 
     /* Enlarge navigation symbols/icons independently from their labels */
@@ -240,6 +278,20 @@ st.markdown(
     div[data-testid="stTabs"] button span[aria-hidden="true"] {
         font-size: 1.45rem !important;
         line-height: 1 !important;
+    }
+
+    div[data-testid="stTabs"] button [data-testid="stIconMaterial"],
+    div[data-testid="stTabs"] button .material-symbols-rounded,
+    div[data-testid="stTabs"] button .material-icons,
+    div[data-testid="stTabs"] button [class*="icon"] {
+        font-size: 1.55rem !important;
+        line-height: 1 !important;
+        width: 1.55rem !important;
+        min-width: 1.55rem !important;
+        height: 1.55rem !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
     }
     div[data-testid="stTabs"] button[aria-selected="true"] {
         color: #c5baff;
@@ -568,14 +620,14 @@ st.write("")
     tab_demo,
     tab_data,
 ) = st.tabs([
-    "▦  Memory Store",
-    "◷  Timeline",
-    "⌕  Retrieve",
+    "🗃️  Memory Store",
+    "🕒  Timeline",
+    "🔎  Retrieve",
     "⚡  Conflicts",
-    "✧  Intelligence",
-    "◎  Memory Graph",
-    "▶  Judge Showcase",
-    "⬡  Data & Safety",
+    "✨  Intelligence",
+    "🕸️  Memory Graph",
+    "🚀  Judge Showcase",
+    "🛡️  Data & Safety",
 ])
 
 
