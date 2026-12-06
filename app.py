@@ -177,31 +177,70 @@ st.markdown(
         }
     }
 
+    /* Custom responsive workspace navigation (Streamlit radio, styled as cards) */
+    div[data-testid="stRadio"] > label {
+        display: none !important;
+    }
+    div[data-testid="stRadio"] div[role="radiogroup"] {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: stretch !important;
+        gap: .65rem !important;
+        width: 100% !important;
+        overflow: visible !important;
+    }
+    div[data-testid="stRadio"] div[role="radiogroup"] > label {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        flex: 1 1 190px !important;
+        min-width: 155px !important;
+        min-height: 3.65rem !important;
+        margin: 0 !important;
+        padding: .65rem .9rem !important;
+        border: 1px solid rgba(148, 163, 184, .28) !important;
+        border-radius: 13px !important;
+        background: linear-gradient(145deg, #142238, #101a2b) !important;
+        transition: border-color .15s ease, background .15s ease, transform .15s ease;
+        cursor: pointer !important;
+    }
+    div[data-testid="stRadio"] div[role="radiogroup"] > label:hover {
+        border-color: #9b8cff !important;
+        background: #1a2942 !important;
+    }
+    div[data-testid="stRadio"] div[role="radiogroup"] > label:has(input:checked) {
+        border: 1.5px solid #9b8cff !important;
+        background: linear-gradient(145deg, #302b59, #172a43) !important;
+        box-shadow: 0 0 0 1px rgba(155, 140, 255, .16), 0 5px 18px rgba(0,0,0,.18) !important;
+    }
+    div[data-testid="stRadio"] div[role="radiogroup"] > label > div:first-child {
+        display: none !important;
+    }
+    div[data-testid="stRadio"] div[role="radiogroup"] > label p {
+        color: #edf3ff !important;
+        font-size: 1.08rem !important;
+        font-weight: 650 !important;
+        line-height: 1.25 !important;
+        margin: 0 !important;
+        white-space: normal !important;
+    }
+    div[data-testid="stRadio"] div[role="radiogroup"] > label span {
+        color: #edf3ff !important;
+        opacity: 1 !important;
+    }
+
     @media (max-width: 600px) {
-        div[data-testid="stTabs"] button,
-        div[data-testid="stTabs"] button p,
-        div[data-testid="stTabs"] button [data-testid="stMarkdownContainer"] {
-            font-size: 1.02rem !important;
-            font-weight: 700 !important;
-            min-height: 3.2rem !important;
-            padding-left: 0.55rem !important;
-            padding-right: 0.55rem !important;
+        div[data-testid="stRadio"] div[role="radiogroup"] {
+            gap: .45rem !important;
         }
-        div[data-testid="stTabs"] button span,
-        div[data-testid="stTabs"] button [data-testid="stIconMaterial"],
-        div[data-testid="stTabs"] button .material-symbols-rounded,
-        div[data-testid="stTabs"] button .material-icons {
-            font-size: 1.2rem !important;
+        div[data-testid="stRadio"] div[role="radiogroup"] > label {
+            flex: 1 1 145px !important;
+            min-width: 135px !important;
+            min-height: 3.25rem !important;
+            padding: .55rem .65rem !important;
         }
-        div[data-testid="stTabs"] button svg,
-        div[data-testid="stTabs"] button img,
-        div[data-testid="stTabs"] button [data-testid="stIconMaterial"],
-        div[data-testid="stTabs"] button span[aria-hidden="true"] {
-            width: 1.15rem !important;
-            height: 1.15rem !important;
-            min-width: 1.15rem !important;
-            min-height: 1.15rem !important;
-            font-size: 1.15rem !important;
+        div[data-testid="stRadio"] div[role="radiogroup"] > label p {
+            font-size: .98rem !important;
         }
         .block-container {
             padding: .8rem .75rem 1.5rem !important;
@@ -610,16 +649,7 @@ st.write("")
 # ---------------------------------------------------------------------------
 # Workspace navigation
 # ---------------------------------------------------------------------------
-(
-    tab_memory,
-    tab_timeline,
-    tab_retrieve,
-    tab_conflicts,
-    tab_intelligence,
-    tab_graph,
-    tab_demo,
-    tab_data,
-) = st.tabs([
+NAV_SECTIONS = [
     "🗃️  Memory Store",
     "🕒  Timeline",
     "🔎  Retrieve",
@@ -628,10 +658,18 @@ st.write("")
     "🕸️  Memory Graph",
     "🚀  Judge Showcase",
     "🛡️  Data & Safety",
-])
+]
+active_section = st.radio(
+    "Workspace navigation",
+    options=NAV_SECTIONS,
+    index=0,
+    horizontal=True,
+    label_visibility="collapsed",
+    key="memorymesh_active_section",
+)
 
 
-with tab_memory:
+if active_section == NAV_SECTIONS[0]:
     section_heading(
         "01 / KNOWLEDGE BASE",
         "Stored memories",
@@ -660,7 +698,7 @@ with tab_memory:
         st.info("No memories yet. Add a memory from the sidebar.")
 
 
-with tab_timeline:
+elif active_section == NAV_SECTIONS[1]:
     section_heading(
         "02 / TEMPORAL HISTORY",
         "Memory timeline",
@@ -731,7 +769,7 @@ with tab_timeline:
             st.info("No memories match the selected filters.")
 
 
-with tab_retrieve:
+elif active_section == NAV_SECTIONS[2]:
     section_heading(
         "03 / CONTEXTUAL RECALL",
         "Retrieve a memory",
@@ -799,7 +837,7 @@ with tab_retrieve:
                         )
 
 
-with tab_conflicts:
+elif active_section == NAV_SECTIONS[3]:
     section_heading(
         "04 / CONTRADICTION HANDLING",
         "Conflicts & explainability",
@@ -853,7 +891,7 @@ with tab_conflicts:
                     )
 
 
-with tab_intelligence:
+elif active_section == NAV_SECTIONS[4]:
     section_heading(
         "05 / RULE-BASED ANALYSIS",
         "Memory intelligence",
@@ -934,7 +972,7 @@ with tab_intelligence:
     )
 
 
-with tab_graph:
+elif active_section == NAV_SECTIONS[5]:
     section_heading(
         "06 / RELATIONSHIP MAP",
         "Memory graph explorer",
@@ -1095,7 +1133,7 @@ with tab_graph:
                         )
 
 
-with tab_demo:
+elif active_section == NAV_SECTIONS[6]:
     section_heading(
         "07 / LIVE PRODUCT WALKTHROUGH",
         "Judge showcase",
@@ -1267,7 +1305,7 @@ with tab_demo:
             st.error(str(exc))
 
 
-with tab_data:
+elif active_section == NAV_SECTIONS[7]:
     section_heading(
         "08 / PORTABILITY & CONTROL",
         "Data export, restore and safety",
