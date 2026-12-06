@@ -69,10 +69,129 @@ st.markdown(
     p, label, li, [data-testid="stMarkdownContainer"] {
         color: #d5deed;
     }
+    /* Fluid main canvas: use the available browser width */
     .block-container {
-        max-width: 1500px;
-        padding-top: 2rem;
-        padding-bottom: 3rem;
+        max-width: none !important;
+        width: 100% !important;
+        padding: 1.5rem clamp(1rem, 2.4vw, 2.5rem) 3rem !important;
+        box-sizing: border-box !important;
+    }
+
+    /* Actual Streamlit sidebar width: target the sidebar section itself */
+    section[data-testid="stSidebar"] {
+        width: 24rem !important;
+        min-width: 24rem !important;
+        max-width: 24rem !important;
+        flex: 0 0 24rem !important;
+        flex-shrink: 0 !important;
+    }
+    section[data-testid="stSidebar"] > div {
+        width: 24rem !important;
+        min-width: 24rem !important;
+    }
+
+    /* Highly visible sidebar expand/collapse controls */
+    button[data-testid="stSidebarCollapseButton"],
+    button[data-testid="stSidebarCollapsedControl"],
+    [data-testid="stSidebarCollapsedControl"] button,
+    [data-testid="stSidebar"] button[kind="header"] {
+        width: 44px !important;
+        min-width: 44px !important;
+        height: 44px !important;
+        min-height: 44px !important;
+        background: #6c5ce7 !important;
+        border: 2px solid #ffffff !important;
+        border-radius: 11px !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        box-shadow: 0 2px 12px rgba(0,0,0,.55) !important;
+        z-index: 100000 !important;
+    }
+    button[data-testid="stSidebarCollapseButton"] svg,
+    button[data-testid="stSidebarCollapsedControl"] svg,
+    [data-testid="stSidebarCollapsedControl"] button svg,
+    [data-testid="stSidebar"] button[kind="header"] svg {
+        width: 22px !important;
+        height: 22px !important;
+        color: #ffffff !important;
+        stroke: #ffffff !important;
+        opacity: 1 !important;
+    }
+
+    /* Prevent long tables and graphs from forcing page overflow */
+    [data-testid="stDataFrame"],
+    [data-testid="stTable"],
+    [data-testid="stGraphVizChart"],
+    .element-container {
+        max-width: 100%;
+    }
+    [data-testid="stDataFrame"] {
+        overflow-x: auto !important;
+    }
+
+    /* Tablet and mobile layout */
+    @media (max-width: 900px) {
+        .block-container {
+            padding: 1.1rem 1rem 2rem !important;
+        }
+        section[data-testid="stSidebar"] {
+            min-width: 20rem !important;
+            width: 20rem !important;
+            max-width: 20rem !important;
+            flex: 0 0 20rem !important;
+        }
+        section[data-testid="stSidebar"] > div {
+            width: 20rem !important;
+            min-width: 20rem !important;
+        }
+        div[data-testid="stHorizontalBlock"] {
+            flex-wrap: wrap !important;
+            gap: .8rem !important;
+        }
+        div[data-testid="column"] {
+            min-width: min(100%, 260px) !important;
+            flex: 1 1 260px !important;
+        }
+        .mm-hero {
+            padding: 22px 20px;
+        }
+    }
+
+    @media (max-width: 600px) {
+        div[data-testid="stTabs"] button,
+        div[data-testid="stTabs"] button p {
+            font-size: 0.88rem !important;
+            padding-left: 0.45rem !important;
+            padding-right: 0.45rem !important;
+        }
+        div[data-testid="stTabs"] button svg,
+        div[data-testid="stTabs"] button img,
+        div[data-testid="stTabs"] button [data-testid="stIconMaterial"],
+        div[data-testid="stTabs"] button span[aria-hidden="true"] {
+            width: 1.15rem !important;
+            height: 1.15rem !important;
+            min-width: 1.15rem !important;
+            min-height: 1.15rem !important;
+            font-size: 1.15rem !important;
+        }
+        .block-container {
+            padding: .8rem .75rem 1.5rem !important;
+        }
+        .mm-hero {
+            padding: 18px 16px;
+            border-radius: 14px;
+        }
+        .mm-hero p {
+            font-size: .9rem;
+        }
+        .mm-chip {
+            margin-top: 10px;
+            margin-right: 4px;
+            font-size: .7rem;
+        }
+        h1 {
+            font-size: 1.65rem !important;
+        }
     }
     [data-testid="stMetric"] {
         background: linear-gradient(145deg, rgba(20, 33, 55, .96), rgba(13, 23, 40, .96));
@@ -86,9 +205,41 @@ st.markdown(
         color: #f4f7ff !important;
         font-family: 'Space Grotesk', sans-serif;
     }
+    /* Larger, easier-to-read workspace navigation labels and icons */
     div[data-testid="stTabs"] button {
         border-radius: 10px 10px 0 0;
-        font-weight: 600;
+        font-weight: 700 !important;
+        font-size: 1.08rem !important;
+        min-height: 3.25rem !important;
+        padding: 0.75rem 1.05rem !important;
+        gap: 0.45rem !important;
+    }
+    div[data-testid="stTabs"] button p {
+        font-size: 1.08rem !important;
+        font-weight: 700 !important;
+        line-height: 1.3 !important;
+    }
+    div[data-testid="stTabs"] button [data-testid="stMarkdownContainer"] {
+        font-size: 1.08rem !important;
+    }
+
+    /* Enlarge navigation symbols/icons independently from their labels */
+    div[data-testid="stTabs"] button svg {
+        width: 1.45rem !important;
+        height: 1.45rem !important;
+        min-width: 1.45rem !important;
+        min-height: 1.45rem !important;
+        stroke-width: 2.4 !important;
+    }
+    div[data-testid="stTabs"] button img {
+        width: 1.45rem !important;
+        height: 1.45rem !important;
+        object-fit: contain !important;
+    }
+    div[data-testid="stTabs"] button [data-testid="stIconMaterial"],
+    div[data-testid="stTabs"] button span[aria-hidden="true"] {
+        font-size: 1.45rem !important;
+        line-height: 1 !important;
     }
     div[data-testid="stTabs"] button[aria-selected="true"] {
         color: #c5baff;
@@ -185,6 +336,21 @@ st.markdown(
     }
     .mm-card-title { font-weight:700; color:#eff4ff; font-size:1rem; }
     .mm-muted { color:#9aaac2; font-size:.82rem; }
+
+    /* High-contrast Streamlit alerts (warning, info, success, error) */
+    div[data-testid="stAlert"] {
+        background: #fff4cc !important;
+        border: 1px solid #d6a84f !important;
+        border-left: 5px solid #b7791f !important;
+        border-radius: 10px !important;
+    }
+    div[data-testid="stAlert"] *,
+    div[data-testid="stAlert"] p,
+    div[data-testid="stAlert"] span {
+        color: #292524 !important;
+        opacity: 1 !important;
+        -webkit-text-fill-color: #292524 !important;
+    }
     </style>
     """,
     unsafe_allow_html=True,
