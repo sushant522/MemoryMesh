@@ -7,7 +7,7 @@ import streamlit as st
 
 from src.memory_engine import MemoryStore
 from src.explainability import retrieval_evidence, summarize_conflict_group
-from src.demo import load_conflict_demo, load_temporal_demo
+from src.demo import load_builtin_demo_dataset, load_conflict_demo, load_temporal_demo
 from src.timeline import build_timeline_records
 from src.intelligence import intelligence_snapshot, dependency_impact
 from src.data_management import (
@@ -451,6 +451,13 @@ st.markdown(
 DATA_PATH = Path("data/memories.json")
 store = MemoryStore(DATA_PATH)
 
+# Seed a reproducible judge-ready workspace only when this browser session first
+# opens an empty store. Existing user records are never replaced or cleared.
+if not st.session_state.get("_builtin_demo_seed_checked", False):
+    if not store.memories:
+        load_builtin_demo_dataset(store)
+    st.session_state["_builtin_demo_seed_checked"] = True
+
 
 def section_heading(kicker: str, title: str, description: str | None = None) -> None:
     st.markdown(f'<div class="mm-section-kicker">{kicker}</div>', unsafe_allow_html=True)
@@ -538,6 +545,24 @@ def render_decision(result: dict) -> None:
     if explanation:
         with st.expander("Additional structured conflict/correction details", expanded=False):
             st.json(explanation)
+
+
+def run_temporal_showcase() -> dict:
+    """Run the temporal judge scenario in a fresh, non-persistent store."""
+    demo_store = MemoryStore()
+    return load_temporal_demo(demo_store)
+
+
+def run_conflict_showcase() -> dict:
+    """Run conflict demo and retrieval in a fresh, non-persistent store."""
+    demo_store = MemoryStore()
+    result = load_conflict_demo(demo_store)
+    result["retrieval"] = demo_store.retrieve(
+        "What database MemoryMesh Demo Database",
+        date.today().isoformat(),
+        "demo",
+    )
+    return result
 
 
 # ---------------------------------------------------------------------------
@@ -1150,8 +1175,8 @@ elif active_section == NAV_SECTIONS[6]:
         type="primary",
         key="run_complete_showcase",
     ):
-        st.session_state["temporal_demo_result"] = load_temporal_demo(store)
-        st.session_state["conflict_demo_result"] = load_conflict_demo(store)
+        st.session_state["temporal_demo_result"] = run_temporal_showcase()
+        st.session_state["conflict_demo_result"] = run_conflict_showcase()
         st.success(
             "Both demonstration scenarios have been executed. "
             "Review the temporal and conflict results below."
@@ -1164,7 +1189,7 @@ elif active_section == NAV_SECTIONS[6]:
         "while preserving the historical record."
     )
     if st.button("Load temporal demo", key="load_temporal_demo"):
-        st.session_state["temporal_demo_result"] = load_temporal_demo(store)
+        st.session_state["temporal_demo_result"] = run_temporal_showcase()
 
     demo_result = st.session_state.get("temporal_demo_result")
     if demo_result:
@@ -1209,7 +1234,7 @@ elif active_section == NAV_SECTIONS[6]:
         "preserved and marked as an unresolved disagreement."
     )
     if st.button("Load conflict demo", key="load_conflict_demo"):
-        st.session_state["conflict_demo_result"] = load_conflict_demo(store)
+        st.session_state["conflict_demo_result"] = run_conflict_showcase()
 
     conflict_demo = st.session_state.get("conflict_demo_result")
     if conflict_demo:
@@ -1257,11 +1282,9 @@ elif active_section == NAV_SECTIONS[6]:
         ]), width="stretch", hide_index=True)
 
         st.markdown("**Context-aware retrieval of the competing claims**")
-        conflict_retrieval = store.retrieve(
-            "What database MemoryMesh Demo Database",
-            date.today().isoformat(),
-            "demo",
-        )
+        # Use the retrieval result from the same temporary store that created
+        # these claims. Never query or mutate the user's persistent store here.
+        conflict_retrieval = conflict_demo.get("retrieval", [])
         if {item.value for item, _ in conflict_retrieval} == {
             "PostgreSQL", "MySQL"
         }:
@@ -1310,6 +1333,11 @@ elif active_section == NAV_SECTIONS[7]:
         "08 / PORTABILITY & CONTROL",
         "Data export, restore and safety",
         "Create a portable backup or restore a previously exported MemoryMesh JSON file.",
+    )
+    st.info(
+        "Cloud storage note: records are stored in the app's local JSON file. "
+        "Streamlit Community Cloud may reset this file after a restart or rebuild. "
+        "Export a JSON backup regularly if you need to keep your own records."
     )
     st.markdown("### Export current memory store")
     export_bytes = export_memories(store.memories)

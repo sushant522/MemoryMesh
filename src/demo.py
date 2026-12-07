@@ -125,3 +125,111 @@ def load_conflict_demo(store: MemoryStore) -> dict[str, Any]:
         ),
         "conflict_group": next(iter(groups)) if len(groups) == 1 else None,
     }
+
+
+
+BUILTIN_EXTRA_FACTS = (
+    {
+        "entity": TEMPORAL_DEMO_ENTITY,
+        "attribute": "operating_system",
+        "value": "Ubuntu 24.04 LTS",
+        "source": "MemoryMesh built-in demo dataset",
+        "confidence": 0.94,
+    },
+    {
+        "entity": TEMPORAL_DEMO_ENTITY,
+        "attribute": "region",
+        "value": "ap-south-1",
+        "source": "MemoryMesh built-in demo dataset",
+        "confidence": 0.91,
+    },
+    {
+        "entity": TEMPORAL_DEMO_ENTITY,
+        "attribute": "deployment_platform",
+        "value": "Kubernetes",
+        "source": "MemoryMesh built-in demo dataset",
+        "confidence": 0.93,
+    },
+    {
+        "entity": TEMPORAL_DEMO_ENTITY,
+        "attribute": "monitoring",
+        "value": "Prometheus",
+        "source": "MemoryMesh built-in demo dataset",
+        "confidence": 0.90,
+    },
+    {
+        "entity": TEMPORAL_DEMO_ENTITY,
+        "attribute": "owner",
+        "value": "Platform Engineering",
+        "source": "MemoryMesh built-in demo dataset",
+        "confidence": 0.88,
+    },
+    {
+        "entity": CONFLICT_DEMO_ENTITY,
+        "attribute": "backup_frequency",
+        "value": "Daily",
+        "source": "MemoryMesh built-in demo dataset",
+        "confidence": 0.96,
+    },
+    {
+        "entity": CONFLICT_DEMO_ENTITY,
+        "attribute": "encryption",
+        "value": "AES-256 at rest",
+        "source": "MemoryMesh built-in demo dataset",
+        "confidence": 0.92,
+    },
+    {
+        "entity": CONFLICT_DEMO_ENTITY,
+        "attribute": "port",
+        "value": "5432",
+        "source": "MemoryMesh built-in demo dataset",
+        "confidence": 0.97,
+    },
+)
+
+
+def load_builtin_demo_dataset(store: MemoryStore) -> dict[str, Any]:
+    """Load a reproducible 12-record demo dataset without replacing user data.
+
+    The four core records are created by the dedicated temporal and conflict
+    scenarios. Eight additional independent facts make the default workspace
+    useful immediately. Repeated calls are safe because MemoryStore rejects
+    exact duplicates.
+    """
+    temporal = load_temporal_demo(store)
+    conflict = load_conflict_demo(store)
+    extra_outcomes = []
+
+    for fact in BUILTIN_EXTRA_FACTS:
+        extra_outcomes.append(
+            store.add(
+                fact["entity"],
+                fact["attribute"],
+                fact["value"],
+                "demo",
+                "2026-12-01",
+                fact["source"],
+                fact["confidence"],
+            )
+        )
+
+    records = [
+        memory for memory in store.memories
+        if memory.context.casefold() == "demo"
+        and memory.entity.casefold() in {
+            TEMPORAL_DEMO_ENTITY.casefold(),
+            CONFLICT_DEMO_ENTITY.casefold(),
+        }
+    ]
+    return {
+        "records": records,
+        "count": len(records),
+        "temporal": temporal,
+        "conflict": conflict,
+        "extra_outcomes": extra_outcomes,
+        "already_loaded": (
+            temporal["already_loaded"]
+            and conflict["already_loaded"]
+            and all(item["operation"] == "reject" for item in extra_outcomes)
+        ),
+    }

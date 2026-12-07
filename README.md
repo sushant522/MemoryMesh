@@ -1,207 +1,277 @@
-# MemoryMesh — Conflict-Aware Long-Term AI Memory
+# MemoryMesh
+### Conflict-Aware Long-Term AI Memory
 
-A focused hackathon MVP that demonstrates structured memory ingestion, temporal validity,
-provenance, confidence, conflict handling, memory graph visualization, and context-aware retrieval.
+**MemoryMesh is a deterministic memory system that tracks how facts change over time, preserves competing claims, and explains every memory decision.**
+
+Most simple memory stores keep the latest value or append facts without understanding their relationship. That can erase useful history or hide disagreements. MemoryMesh treats each fact as a structured, time-bounded record—with its source, context, confidence signal, and dependencies—then applies explicit rules to decide how a new claim should affect existing memory.
+
+> **Core idea:** Don't just store what is known. Track *when it was true, where it came from, what conflicts with it, and why the system made a decision.*
+
+---
+
+## At a glance
+
+| | |
+|---|---|
+| **Project type** | Hackathon MVP / research prototype |
+| **Interface** | Streamlit |
+| **Core language** | Python |
+| **Storage** | Local JSON file |
+| **Decision approach** | Deterministic, rule-based |
+| **Evaluation** | Unit tests + curated retrieval benchmark |
+| **Deployment target** | Streamlit Community Cloud |
+
+## The problem
+
+Long-term AI memory is not just a matter of saving facts. Information can be updated, corrected, discovered late, or reported differently by different sources.
+
+A basic key-value store can overwrite an older value and lose its history. An append-only store can retain everything but leave users unsure which claims overlap, disagree, or remain valid.
+
+MemoryMesh addresses this by treating memory as a **timeline of claims with evidence and relationships**, rather than a single mutable value.
+
+## What MemoryMesh does
+
+- **Tracks temporal validity** — keeps earlier facts as history when a later fact replaces them.
+- **Preserves disagreements** — allows distinct claims for the same time period to coexist instead of silently choosing one.
+- **Records provenance** — stores the source associated with each claim.
+- **Carries confidence signals** — records a user-supplied confidence score and displays it as a heuristic signal, not a probability.
+- **Maintains dependencies** — validates references between memories and provides read-only dependency-impact diagnostics.
+- **Explains decisions** — shows the operation, reason, affected records, temporal effect, and structured evidence.
+- **Retrieves with context and time** — filters against entity, attribute, context, and temporal validity, then ranks using lightweight lexical matching.
+- **Visualizes memory** — provides a graph view, conflict analysis, and a chronological timeline.
+- **Protects user data** — supports JSON export, validated restore, and a pre-restore backup.
+
+## How the decision model works
+
+When a new claim is submitted, MemoryMesh compares it with relevant stored claims and returns an explicit operation.
+
+| Operation | Meaning |
+|---|---|
+| `ADD` | Store a new claim when no relevant existing claim blocks it. |
+| `REPLACE` | A later claim supersedes the active value while preserving the earlier record as history. |
+| `COEXIST` | Preserve a distinct claim that overlaps in time with another claim; the disagreement remains visible. |
+| `MODIFY` | Apply an explicit correction to the record valid on the correction date, while retaining the ledger history. |
+| `INSERT` | Insert a backdated fact into the timeline and bound its validity by the next known event. |
+| `REJECT` | Decline a duplicate or a claim that does not satisfy the engine's rules. |
+
+The engine does not resolve every disagreement by guessing which source is correct. In particular, **confidence does not automatically override chronology or choose a winner between same-date competing claims**.
+
+### Example 1 — A fact changes over time
+
+| Claim | Validity | Result |
+|---|---|---|
+| Server X runs Python 3.10 | From 2025-01-01 | Historical after replacement |
+| Server X runs Python 3.12 | From 2026-01-01 | Active |
+
+Expected decision sequence: `ADD → REPLACE`.
+
+The earlier claim remains available for historical questions; it is not erased.
+
+### Example 2 — Two sources disagree
+
+| Source | Claim | Validity |
+|---|---|---|
+| Infrastructure inventory | PostgreSQL | From 2026-12-01 |
+| Migration report | MySQL | From 2026-12-01 |
+
+Expected decision sequence: `ADD → COEXIST`.
+
+Both claims are retained and identified as an unresolved conflict. Retrieval can return both claims with their provenance rather than silently discarding one.
+
+---
+
+## Key capabilities
+
+### Temporal memory
+- Chronological insertion, including facts discovered out of order.
+- Validity intervals and active/historical status.
+- Explicit corrections with history retained.
+- Half-open interval semantics: `valid_from <= date < valid_to`.
+
+### Conflict and explainability
+- Conflict groups for overlapping distinct claims.
+- Distinction between unresolved overlap and historical/non-overlapping claims.
+- Decision evidence for ingestion outcomes.
+- Retrieval evidence showing literal field/token matches.
+
+### Memory intelligence
+- A deliberately small, explicit alias vocabulary (for example, Postgres/PostgreSQL and K8s/Kubernetes).
+- Basic polarity-conflict cues, such as “enabled” versus “not enabled”.
+- Confidence bands based on user-supplied scores.
+- Direct and transitive dependency-impact diagnostics.
+
+### Data safety
+- JSON export of the current store.
+- Strict validation before restoring an export.
+- Automatic backup of the existing store before a valid restore replaces it.
+- Demo reset limited to built-in demo records, with dependency safety checks.
+
+---
+
+## Judge walkthrough (3–5 minutes)
+
+A repeatable demonstration dataset is automatically loaded when a fresh, empty workspace starts. It contains **12 built-in demonstration records**: the temporal server scenario, the same-date database disagreement, and eight additional server/database facts. Existing non-empty user data is not replaced.
+
+1. Open **Demo / Evaluation** and choose **Run complete showcase**.
+2. Show the temporal result: `ADD → REPLACE`. Python 3.10 becomes historical; Python 3.12 is active from 2026-01-01.
+3. Show the conflict result: `ADD → COEXIST`. PostgreSQL and MySQL remain present as competing claims.
+4. Run the showcase again. The isolated showcase uses fresh temporary stores, so the same decisions can be demonstrated repeatedly without changing the user's persistent records.
+5. Open **Conflicts & Explainability** and **Memory Intelligence** to show provenance, confidence signals, conflict status, and decision evidence.
+6. Open **Memory Timeline** to inspect historical validity intervals.
+7. Open **Data & Safety** and show JSON export and the validated restore workflow.
+
+**Demo safety:** use the built-in demo data for public presentations. Do not display private or sensitive user records.
+
+---
+
+## Retrieval benchmark
+
+Run the benchmark from the repository root:
+
+```powershell
+python scripts/run_retrieval_benchmark.py
+```
+
+The benchmark uses a temporary JSON-backed store and does not read or modify `data/memories.json`.
+
+The curated benchmark currently contains **22 memory fixtures and 71 labeled queries** across six scenarios, including 16 explicitly labeled hard-negative candidates.
+
+Latest local run:
+
+| Metric | Result |
+|---|---:|
+| Recall@5 | 1.0000 |
+| Mean Reciprocal Rank (MRR) | 1.0000 |
+| Top-1 accuracy | 1.0000 |
+| No-answer checks | 10/10 passed |
+| Hard-negative candidates retrieved | 0/16 |
+| Case-sensitivity checks | 71/71 passed |
+
+These results describe performance on this **small, curated in-project benchmark only**. They are not an independent evaluation, a production-scale result, or a guarantee of general retrieval quality. The benchmark should be expanded with independently authored ambiguous and adversarial examples.
+
+---
+
+## Technology and project structure
+
+**Stack:** Python · Streamlit · Pandas · Graphviz · JSON · `unittest`
+
+```text
+MemoryMesh/
+├── app.py                         # Streamlit application and user interface
+├── src/
+│   ├── memory_engine.py           # Memory records, temporal rules, conflicts, retrieval
+│   ├── intelligence.py             # Deterministic claim and dependency diagnostics
+│   ├── explainability.py           # Decision and retrieval evidence
+│   ├── timeline.py                 # Read-only chronological view
+│   ├── data_management.py         # JSON validation, export, restore and backup
+│   └── demo.py                    # Built-in dataset and repeatable demo scenarios
+├── tests/                          # Unit and regression tests
+├── benchmarks/
+│   └── retrieval_cases.json        # Labeled retrieval benchmark fixtures
+├── scripts/
+│   ├── run_retrieval_benchmark.py  # Benchmark runner
+│   ├── preflight.py                # Environment and local-data checks
+│   └── verify_release.py           # Combined release verification
+├── reports/
+│   └── retrieval_benchmark_report.json
+├── docs/
+│   ├── ARCHITECTURE.md
+│   ├── JUDGE_DEMO.md
+│   └── RELEASE_CHECKLIST.md
+├── requirements.txt
+├── packages.txt
+└── .streamlit/config.toml
+```
+
+---
 
 ## Run locally (Windows)
+
+### 1. Create and activate a virtual environment
 
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-streamlit run app.py
 ```
 
-If PowerShell blocks activation, use:
+If PowerShell blocks activation, call the environment's Python directly:
+
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-## Test the memory engine
+### 2. Install dependencies
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+### 3. Start MemoryMesh
+
+```powershell
+python -m streamlit run app.py
+```
+
+Streamlit prints the local URL in the terminal (normally `http://localhost:8501`).
+
+## Run tests and release checks
+
+Run the unit tests:
 
 ```powershell
 python -m unittest discover -s tests -v
 ```
 
-## Local demo preflight
-
-Before a judge demo, run the read-only environment and data checks:
-
-```powershell
-python scripts/preflight.py
-```
-
-The preflight checks Python, Streamlit/Pandas/Graphviz dependencies, the Graphviz
-`dot` executable, and the shape and references in `data/memories.json`. It does not
-modify the persistent memory store. A missing dependency is reported as a blocker;
-install the declared packages with `python -m pip install -r requirements.txt`.
-
-## MVP scope
-- Facts are stored as structured records, not unstructured chat history.
-- A new fact is compared with memories sharing entity, attribute, and context.
-- Facts are inserted chronologically even when they are discovered out of order; a backdated fact ends at the next known event.
-- Later conflicting facts close the earlier fact's validity interval and preserve it as history.
-- Same-time conflicting facts coexist and are marked as conflicts.
-- Exact duplicates are rejected.
-- Explicit corrections update the record covering the correction date while preserving historical and future facts; same-day corrected claims are retained as superseded ledger entries.
-- Dates are canonicalized before interval comparisons, including valid ISO date variants.
-- JSON writes use a temporary file and atomic replacement to reduce the risk of corrupting the store during a write.
-- Dependency references are validated against stored memory IDs.
-- Retrieval ranks memories using entity/attribute/context and temporal validity; unrelated queries return no results rather than receiving a confidence-only score.
-- A simple graph view shows entity-to-memory and memory-to-source relationships.
-
-## Known limitations (intentional for MVP)
-- Temporal logic is still a deterministic MVP: same-date conflicts are flagged rather than automatically resolved, and corrections require an existing fact covering the requested date.
-- The Streamlit UI has been manually smoke-tested in a local browser for memory listing, temporal retrieval, context filtering, conflict detection/retrieval, unrelated-query rejection, graph rendering, and the isolated temporal demo. This is a manual smoke test, not automated browser coverage.
-- Extraction is structured/manual in this first version; no LLM is required for core correctness.
-- Conflict rules are deterministic and narrow. This is a transparent baseline, not general reasoning.
-- Confidence is a supplied evidence score (0–1), not a calibrated probability.
-- Retrieval uses lightweight lexical matching.
-- Graph is a readable graphviz visualization rather than a graph database.
-
-## Demo scenario
-1. In **Demo / Evaluation**, click **Load temporal demo**.
-2. The isolated `MemoryMesh Demo Server` scenario should report `add` followed by `replace`.
-3. Confirm Python 3.10 is historical (2025-01-01 through 2026-01-01) and Python 3.12 is active from 2026-01-01.
-4. Click the demo button again. The app should report that the isolated timeline already exists and should not add duplicates.
-5. In **Guided conflict demonstration**, click **Load conflict demo**. MemoryMesh should report `add` followed by `coexist`, preserve both same-date claims (PostgreSQL and MySQL), label the group unresolved, and retrieve both claims with their sources and confidence values.
-6. Click the conflict-demo button again to verify idempotency; it must not add duplicate records.
-7. The temporal and conflict demonstrations use separate dedicated entities and the `demo` context; they do not modify Server A or Server B records.
-8. Do not use **Clear all memories** during the demo unless you intentionally want to erase the entire local JSON store.
-## Retrieval benchmark
-
-Run the reproducible retrieval benchmark from the repository root:
-
-```bash
-python scripts/run_retrieval_benchmark.py
-```
-
-The runner rebuilds benchmark fixtures in a temporary JSON-backed store. It does
-not read or modify `data/memories.json`. The report is written to
-`reports/retrieval_benchmark_report.json`. In addition to Precision@K, Recall@K,
-MRR, no-answer checks, and case-sensitivity checks, the report includes top-1
-accuracy and explicitly labeled hard-negative retrieval checks.
-
-The current curated dataset contains 22 memory fixtures and 71 labeled queries across
-six scenarios. It includes 16 hard-negative labels, explicitly marked candidates that
-share an entity and query terms but represent a different target fact. The runner reports
-how often these labeled candidates appear in each query's top-k results.
-
-Latest review-copy run: Recall@5 1.0000, MRR 1.0000, top-1 accuracy 1.0000, 10/10 no-answer
-checks passed, and 0/16 hard-negative labels retrieved. These are results on this small,
-curated in-project dataset, not an independent or production-scale evaluation. Do not
-present them as a guarantee of general retrieval quality. The benchmark should continue
-to grow with independently authored ambiguous and adversarial examples.
-
-Retrieval supports a limited set of explicit exclusion markers (such as "rather than",
-"instead of", and "not") by suppressing candidates whose attribute substantially matches
-the excluded phrase. This is a conservative lexical rule, not general natural-language
-negation or semantic reasoning. More complex negation, multi-clause instructions, and
-ambiguous phrasing still require independent evaluation.
-
-
-
-## Explainability interface
-
-The Streamlit application includes a **Conflicts & Explainability** tab that groups
-claims by conflict ID, shows their source, confidence, validity interval and status,
-and distinguishes overlapping unresolved claims from resolved or historical groups.
-Retrieval results include a transparent evidence panel showing literal token overlap
-with entity, attribute, value and context fields. This panel is intentionally described
-as lexical evidence rather than semantic reasoning.
-
-The memory-decision result panel displays the operation, engine-provided reason,
-new record, affected prior records and any structured conflict/correction explanation.
-The reset action requires an explicit confirmation checkbox.
-
-Install all application dependencies with:
-
-```bash
-pip install -r requirements.txt
-```
-
-
-### Decision evidence (Phase 8)
-
-Every memory-ingestion outcome now includes a backward-compatible `decision_evidence`
-record for ADD, REPLACE, COEXIST, MODIFY, REJECT, and INSERT. It records the
-decision trigger, the new or selected memory, affected prior records, temporal
-effect, provenance, confidence, and whether history was preserved. The Streamlit
-decision panel renders this evidence in a readable form; the existing operation,
-reason, memory, previous, conflicts, and structured explanation fields remain
-available to existing callers.
-
-
-### Interactive memory timeline (Phase 9)
-
-The Memory Timeline tab provides a read-only chronological view of stored memories.
-Filter by entity and context to inspect validity intervals, active/historical status,
-source provenance, confidence, and conflict-group membership. The timeline is built
-from the live JSON-backed memory store and does not mutate records.
-
-
-### Deterministic intelligence layer (Phase 10)
-
-The Memory Intelligence tab adds transparent diagnostics for overlapping distinct
-active claims, low user-supplied confidence scores, and direct/transitive dependency
-impact. The dependency inspector is read-only and never cascades changes.
-
-The ingestion decision evidence now includes a deterministic claim comparison
-summary. A small explicit alias vocabulary recognizes selected equivalent terms
-(e.g. Postgres/PostgreSQL, JS/JavaScript, K8s/Kubernetes) while preserving meaningful
-version differences. Basic polarity wording such as "enabled" versus "not enabled"
-is flagged as a polarity conflict. This is deliberately narrow rule-based matching,
-not general semantic understanding.
-
-Confidence is treated as a user-supplied heuristic signal with low/medium/high
-bands; it is not a calibrated probability and does not override temporal chronology
-or explicit correction rules. Same-date distinct claims continue to coexist rather
-than being silently selected based on confidence.
-
-The intelligence test suite covers alias equivalence, version distinction,
-polarity conflicts, temporal interval boundaries, confidence labeling, dependency
-impact, and store-level diagnostics. These are deterministic rules and should be
-expanded with independently authored examples before making broad reasoning claims.
-
-
-## Data safety: export, restore and demo reset
-
-The **Data & Safety** tab provides:
-- JSON export of the current memory records.
-- Validated restore from a MemoryMesh JSON export.
-- Automatic backup of the existing `data/memories.json` before a restore replaces it.
-- Clear warnings that exported memory files may contain sensitive information.
-
-Restore validates record fields, unique IDs, confidence values, date intervals and dependency references before writing. Invalid imports are rejected without replacing the current store. Writes use a temporary file and atomic replacement.
-
-The **Remove demo records** action in the Demo / Evaluation tab removes only the two built-in demo entities in the `demo` context. It refuses to proceed if a non-demo record depends on a demo record. It does not provide a one-click delete-all action.
-
-Keep exported JSON backups private. They may contain operational, personal or otherwise sensitive facts.
-
-## Deploy to Streamlit Community Cloud
-
-1. Push the project repository to GitHub.
-2. In Streamlit Community Cloud, create an app from the repository and select `app.py` as the entry point.
-3. The deployment uses `requirements.txt` for Python packages and `packages.txt` to install the Graphviz system executable.
-4. The `.streamlit/config.toml` file supplies headless server settings and conservative upload limits.
-
-The default JSON store is local to the running app instance. **A hosted Streamlit instance is not a durable multi-user database**: its local filesystem may be reset when the app is redeployed or restarted. For production or multi-user use, replace the local JSON store with a managed persistent database and add authentication/authorization before exposing private memories.
-
-## Full release verification
-
-Run the complete local verification sequence from the repository root:
-
-```powershell
-python -m unittest discover -s tests -v
-python scripts/run_retrieval_benchmark.py
-python scripts/preflight.py
-```
-
-Or run all three in sequence with:
+Run the complete release verification:
 
 ```powershell
 python scripts/verify_release.py
 ```
 
-Preflight checks the Python runtime, required packages, Graphviz executable, Python source compilation and the read-only validity of the local memory store. A missing runtime dependency is a blocker, not a test failure.
+The release runner executes:
+1. Unit tests.
+2. Retrieval benchmark.
+3. Environment preflight.
+
+The preflight checks the supported Python runtime, required packages, Graphviz executable, Python source compilation, and validity of the local memory store. Its persistent-store validation is read-only.
+
+---
+
+## Deployment and storage
+
+MemoryMesh includes configuration for **Streamlit Community Cloud**:
+
+1. Push the project to GitHub.
+2. Create a Streamlit Community Cloud app from the repository.
+3. Select `app.py` as the entry point.
+4. Keep `requirements.txt`, `packages.txt`, and `.streamlit/config.toml` in the repository.
+
+### Important storage limitation
+
+The application stores records in the local JSON file `data/memories.json`. Streamlit Community Cloud's local filesystem is **not a durable database**; user-created changes may be lost when the app container restarts or is rebuilt.
+
+The built-in dataset makes the judge walkthrough reproducible when the app starts with an empty store. Users can still add memories manually and export or restore JSON backups. Keep exported backups private. This project does not claim durable cloud persistence for arbitrary user-created records.
+
+For production or multi-user use, the storage layer should be replaced with managed persistent storage and the application should add authentication and authorization.
+
+---
+
+## Scope and honest limitations
+
+MemoryMesh is a **deterministic, structured long-term memory prototype**, not a general-purpose conversational memory system or an autonomous reasoning model.
+
+- Ingestion decisions are rule-based and depend on explicit structured fields.
+- Alias handling covers a small, explicit vocabulary; it does not understand arbitrary synonyms.
+- Polarity handling is limited and is not general natural-language negation.
+- Retrieval uses lexical matching and ranking, not embeddings or unrestricted semantic search.
+- Confidence is supplied by the user as an evidence score; it is not a calibrated probability.
+- Dependency impact is diagnostic and read-only; changes are not automatically cascaded.
+- Same-date competing claims can remain unresolved until an explicit correction or later event changes their validity.
+- Local JSON storage is intended for a single-user demonstration, not concurrent multi-user production workloads.
+
+These boundaries are intentional: MemoryMesh prioritizes inspectable rules, retained history, and explainable outcomes over unsupported claims of general AI understanding.
+
+## Project status
+
+MemoryMesh is a hackathon MVP with automated unit tests, a curated retrieval benchmark, local release preflight, and a repeatable browser demonstration. Automated checks and local browser smoke tests do not replace a separate hosted-deployment verification.
