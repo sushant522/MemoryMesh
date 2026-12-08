@@ -1,11 +1,9 @@
 # MemoryMesh
 ### Conflict-Aware Long-Term AI Memory
 
-## 🚀 Live Demo
+**Developed by: Sushant Kumar**
 
-**[Open MemoryMesh Live Application](https://sushant522-memorymesh.streamlit.app/)**
-
-Try the deployed application and explore temporal memory, conflict management, context-aware retrieval, and memory relationships.
+**[🚀 Live Demo](https://sushant522-memorymesh.streamlit.app/) | [💻 GitHub Repository](https://github.com/sushant522/MemoryMesh)**
 
 ---
 
