@@ -1,6 +1,14 @@
 # MemoryMesh
 ### Conflict-Aware Long-Term AI Memory
 
+## 🚀 Live Demo
+
+**[Open MemoryMesh Live Application](https://sushant522-memorymesh.streamlit.app/)**
+
+Try the deployed application and explore temporal memory, conflict management, context-aware retrieval, and memory relationships.
+
+---
+
 **MemoryMesh is a deterministic memory system that tracks how facts change over time, preserves competing claims, and explains every memory decision.**
 
 Most simple memory stores keep the latest value or append facts without understanding their relationship. That can erase useful history or hide disagreements. MemoryMesh treats each fact as a structured, time-bounded record—with its source, context, confidence signal, and dependencies—then applies explicit rules to decide how a new claim should affect existing memory.
